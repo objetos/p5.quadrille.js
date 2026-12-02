@@ -10,8 +10,9 @@
  * search field built its result hrefs without the page's own prefix, which no
  * file-level gate could see.
  *
- * It drives a headless Chromium over the DevTools protocol (Node's built-in
- * WebSocket, no dependency), and reports, per page:
+ * It drives headless Chromium through `@nakednous/scholion/probe` — the
+ * transport the sites share — and states only its own flags, and reports, per
+ * page:
  *
  *   - console errors raised by the page or by a sketch's frame;
  *   - a sketch frame that never got sized (the p5 canvas would stay 1×1);
@@ -30,29 +31,16 @@
  *     python3 -m http.server -d site 8000
  *     node tools/docs/browser-check.mjs http://127.0.0.1:8000/
  *
- * `CHROME` names the binary (default `chromium`). Extensions are off: a
+ * `CHROME` names the binary (default `chromium`, passed through as `CHROME_BIN`),
+ * and `--disable-gpu` is this site's: sizing a canvas and styling a ring need no
+ * GPU. Extensions are off: a
  * system-wide entry (`plasma-browser-integration`) would otherwise load its
  * native host, which aborts without a display. Exit 1 on any failure.
  */
 
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { launch, sleep } from '@nakednous/scholion/probe';
 
 const base = (process.argv[2] ?? 'http://127.0.0.1:8000/').replace(/\/$/, '');
-const BIN = process.env.CHROME ?? 'chromium';
-
-/** A port nobody holds: a fixed one would attach to whatever browser already owns it. */
-const PORT = await new Promise((resolve) => {
-  const probe = createServer();
-  probe.listen(0, '127.0.0.1', () => {
-    const { port } = probe.address();
-    probe.close(() => resolve(port));
-  });
-});
-
 /** Pages that exercise each shape: a sketch, a listing, a folder page, search. */
 const checks = [
   { path: 'docs/properties/read_write/width/', sketch: true, editor: true },
@@ -64,72 +52,27 @@ const checks = [
   { path: 'docs/mutators/fill/', folder: true },
 ];
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The transport is @nakednous/scholion/probe: one Chromium, one CDP session and
+// the calls a page needs. This site states only its own flags — no GPU is needed
+// to size a canvas or style a ring, and the tall window fits the longest sketch —
+// and its own reporting, below.
+if (process.env.CHROME && !process.env.CHROME_BIN) process.env.CHROME_BIN = process.env.CHROME;
+const browser = await launch({ flags: ['--disable-gpu', '--hide-scrollbars'], profilePrefix: 'p5q-browser-', width: 1400, height: 1600 });
+const evaluate = (expression) => browser.evaluate(expression);
 
-const profile = mkdtempSync(join(tmpdir(), 'p5q-browser-'));
-const browser = spawn(BIN, [
-  '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-  // A throw-away profile must not fetch the system's Plasma integration
-  // extension, and no native host should reach the session bus from here.
-  '--disable-extensions',
-  '--disable-extensions',
-  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-  '--window-size=1400,1600', 'about:blank',
-], { stdio: 'ignore' });
-
-const stop = () => { try { browser.kill('SIGTERM'); } catch (_) {} rmSync(profile, { recursive: true, force: true }); };
-browser.on('exit', (code) => {
-  if (code !== null && code !== 0) console.error(`[check] the browser exited early (${code}) — is ${BIN} installed?`);
-});
-process.on('exit', stop);
-
-async function pageTarget() {
-  for (let i = 0; i < 40; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch (_) { /* not up yet */ }
-    await sleep(250);
-  }
-  throw new Error('the browser did not expose a page target');
-}
-
-const ws = new WebSocket(await pageTarget());
-await new Promise((r) => ws.addEventListener('open', r, { once: true }));
-
-let id = 0;
-const pending = new Map();
+/** The run's console errors, drained from the session's own event stream. */
 const consoleErrors = [];
-ws.addEventListener('message', (e) => {
-  const msg = JSON.parse(e.data);
-  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
-  if (msg.method === 'Runtime.exceptionThrown') {
-    const d = msg.params.exceptionDetails;
-    consoleErrors.push(d.exception?.description ?? d.text);
+function drainEvents() {
+  for (const msg of browser.events.splice(0)) {
+    if (msg.method === 'Runtime.exceptionThrown') {
+      const d = msg.params.exceptionDetails;
+      consoleErrors.push(d.exception?.description ?? d.text);
+    }
+    if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+      consoleErrors.push(msg.params.args.map((a) => a.value ?? a.description ?? '').join(' '));
+    }
   }
-  if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
-    consoleErrors.push(msg.params.args.map((a) => a.value ?? a.description ?? '').join(' '));
-  }
-});
-
-const send = (method, params = {}) => new Promise((resolve) => {
-  const n = ++id;
-  pending.set(n, resolve);
-  ws.send(JSON.stringify({ id: n, method, params }));
-});
-
-/** Evaluate in the page; throws what the page threw. */
-async function evaluate(expression) {
-  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-  if (r.result?.exceptionDetails) {
-    throw new Error(r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text);
-  }
-  return r.result?.result?.value;
 }
-
-await send('Page.enable');
-await send('Runtime.enable');
 
 const failures = [];
 const fail = (page, msg) => { failures.push(`${page}  ${msg}`); };
@@ -156,8 +99,9 @@ function contrast(a, b) {
 }
 
 for (const check of checks) {
+  drainEvents();
   consoleErrors.length = 0;
-  await send('Page.navigate', { url: `${base}/${check.path}` });
+  await browser.navigate(`${base}/${check.path}`);
   await sleep(2500);
   if (await evaluate('document.readyState') !== 'complete') { fail(check.path, 'did not load'); continue; }
 
@@ -229,18 +173,10 @@ for (const check of checks) {
     // The ring: `:has(.cm-content:focus-visible)` is what the theme draws it
     // from, and Chromium matches that on a real pointer press — not on a script's
     // `focus()`, which is not a user interaction. So the editor is clicked.
-    const box = await evaluate(`(() => {
-      const c = document.querySelector('.cm-content');
-      if (!c) return null;
-      c.scrollIntoView({ block: 'center' });
-      const r = c.getBoundingClientRect();
-      return { x: Math.round(r.left + 40), y: Math.round(r.top + 12) };
-    })()`);
+    let box = true;
+    try { await browser.click('.cm-content'); } catch (_) { box = false; }
     if (!box) fail(check.path, 'no editor content to focus');
     else {
-      for (const type of ['mousePressed', 'mouseReleased']) {
-        await send('Input.dispatchMouseEvent', { type, x: box.x, y: box.y, button: 'left', clickCount: 1 });
-      }
       await sleep(250);
       const ring = await evaluate(`(() => {
         const view = document.querySelector('.cm-editor');
@@ -293,6 +229,7 @@ for (const check of checks) {
     const notes = await evaluate(`document.querySelectorAll('.footnotes li').length`);
     if (!notes) fail(check.path, 'footnotes did not render');
   }
+  drainEvents();
   for (const err of consoleErrors) fail(check.path, `console: ${err.split('\n')[0]}`);
 
   // The shortcode: a poster that links out, which `assets/video.js` upgrades to
@@ -333,19 +270,18 @@ for (const check of checks) {
       await sleep(1200);
       const landed = await evaluate('location.pathname');
       if (!landed.includes(`/${expected}`)) fail(check.path, `search "${query}" landed on ${landed}`);
-      await send('Page.navigate', { url: `${base}/${check.path}` });
+      await browser.navigate(`${base}/${check.path}`);
       await sleep(1500);
     }
   }
 }
 
-ws.close();
+await browser.close();
 if (failures.length) {
   for (const f of failures) console.error(`[check] ${f}`);
   console.error(`[check] ${failures.length} failure(s) against ${base}`);
   process.exit(1);
 }
 console.log(`[check] ${checks.length} page(s), search clicks and sketch frames: all good against ${base}`);
-// The browser and its socket keep the loop alive; the report is complete.
-stop();
+// The report is complete.
 process.exit(0);
