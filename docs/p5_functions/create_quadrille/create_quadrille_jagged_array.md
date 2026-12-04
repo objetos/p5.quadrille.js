@@ -139,7 +139,7 @@ function pulse() {
 
 > **Note**
 >
-> **Observations about [P2D](https://beta.p5js.org/reference/p5/p2d/) mode and function cells**
+> **Observations about [P2D](https://p5js.org/reference/p5/createCanvas/) mode and function cells**
 > 1. **Canvas Mode and Function Cells:** Using `P2D` mode—either by omitting the third argument to `createCanvas()` or explicitly setting it—supports 2D function-based cells like `pulse`.
 > 2. **Origin in the Canvas:** In `P2D` mode, the canvas origin defaults to the **top-left corner**. To position the entire quadrille with its top-left corner at the center of the canvas, use `drawQuadrille(quadrille, { origin: CENTER })`.
 > 3. **Origin in Function Cells:** Likewise, within each function cell (such as `pulse`), the coordinate origin is also the top-left corner of the cell. To draw shapes centered within the cell (like `circle(center, center, radius)`), define `center = Quadrille.cellLength / 2`. Alternatively, pass `options: { origin: CENTER }` to `drawQuadrille()` to shift the coordinate system to the cell center.
@@ -191,7 +191,7 @@ function ringTorus() {
 
 > **Note**
 >
-> **Observations about [WEBGL](https://beta.p5js.org/reference/p5/WEBGL/) mode and function cells**
+> **Observations about [WEBGL](https://p5js.org/reference/p5/createCanvas/) mode and function cells**
 > 1. **3D Function Cells:** Using `WEBGL` mode as the third argument to `createCanvas()` enables 3D function-based cells like `ringTorus`, which can render geometry using primitives such as [`box`](https://p5js.org/reference/p5/box), [`sphere`](https://p5js.org/reference/p5/sphere), and [`torus`](https://p5js.org/reference/p5/torus).
 > 2. **Font Limitations:** In `WEBGL` mode, fonts must be loaded manually, and emojis are not supported (the only known limitation).
 > 3. **Origin in the Canvas:** In `WEBGL` mode, the canvas origin defaults to the **center**. To align the top-left of the quadrille with the canvas, use `drawQuadrille(quadrille, { origin: CORNER })`.
