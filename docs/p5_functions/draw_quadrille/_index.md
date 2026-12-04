@@ -52,17 +52,17 @@ The remaining parameters in the `{ options }` object use their default values, m
 |-----------------|-------------------------------------------------------------------------------------------------------|
 | `quadrille`       | Quadrille \| Array: The `quadrille` to be drawn — or a raw 1D/2D array, wrapped on the fly as a live zero-copy view (see [drawing arrays](drawing_arrays/)) |
 | [`cellLength`](cell_length/) | Number: Edge length in pixels. Default is [`Quadrille.cellLength`](cell_length/)        |
-| [`outline`](outline/) | [p5.Color](https://p5js.org/reference/#/p5.Color): Edge color. Default is [`Quadrille.outline`](outline/) |
+| [`outline`](outline/) | [p5.Color](https://p5js.org/reference/p5/p5.Color/): Edge color. Default is [`Quadrille.outline`](outline/) |
 | [`outlineWeight`](outline_weight/) | Number: Edge weight. Default is [`Quadrille.outlineWeight`](outline_weight/)            |
-| [`textColor`](text_color/) | [p5.Color](https://p5js.org/reference/#/p5.Color): Text color. Default is [`Quadrille.textColor`](text_color/) |
+| [`textColor`](text_color/) | [p5.Color](https://p5js.org/reference/p5/p5.Color/): Text color. Default is [`Quadrille.textColor`](text_color/) |
 | [`textZoom`](text_zoom/) | Number: Text zoom level. Default is [`Quadrille.textZoom`](text_zoom/)                   |
-| [`textFont`](text_font/) | [p5.Font](https://p5js.org/reference/#/p5.Font): Specifies the font used for rendering text in cells. Default is the current p5.js font |
+| [`textFont`](text_font/) | [p5.Font](https://p5js.org/reference/p5/p5.Font/): Specifies the font used for rendering text in cells. Default is the current p5.js font |
 | [`x`](x_y/) | Number: Upper-left quadrille pixel `x`-coordinate. Default is `0`. Takes precedence over `col`          |
 | [`y`](x_y/) | Number: Upper-left quadrille pixel `y`-coordinate. Default is `0`. Takes precedence over `row`          |
 | [`row`](row_col/) | Number: Upper-left quadrille `row`. Default is `0`                                                      |
 | [`col`](row_col/) | Number: Upper-left quadrille `column`. Default is `0`                                                   |
 | [`filter`](filter_prop/) | Specifies which cells to draw. All cells are drawn if this parameter is omitted or `undefined`. It can be: <ul><li>a value collection (`Array` or `Set`)</li><li>a predicate function (`value => boolean`)</li><li>an object with optional `value`, `row`, and/or `col` predicates</li></ul> |
-| [`graphics`](graphics/) | [p5.Graphics](https://p5js.org/reference/#/p5.Graphics): Renderer target. Default is `this` (main canvas) |
+| [`graphics`](graphics/) | [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/): Renderer target. Default is `this` (main canvas) |
 | [`origin`](origin/) | Constant: Defines the reference point for drawing the quadrille. `CORNER` aligns it to the top-left corner of the canvas (default in `P2D`), and `CENTER` aligns it to the center of the canvas (default in `WEBGL`) |
 | [`options`](options/) | Object: Forwarded as the sole argument to functions stored in cells and to object cells' `display` methods, carrying `origin` plus the current cell's `row` and `col`. Default is a fresh `{}` per call |
 | [`tileDisplay`](display_fns/)[^1] | Function: Renders cell contours. Default is `Quadrille.tileDisplay`                                   |

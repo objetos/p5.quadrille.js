@@ -67,7 +67,7 @@ function mousePressed() {
 
 | Param           | Description                                                                                      |
 |-----------------|--------------------------------------------------------------------------------------------------|
-| `graphics`      | [p5.Graphics](https://p5js.org/reference/#/p5.Graphics): rendering context                       |
+| `graphics`      | [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/): rendering context                       |
 | `row`, `col`    | Number: cell indices — their parity selects the segment orientation                              |
 | `width`, `height` | Number: quadrille dimensions in cells, used to clamp segments flush at the perimeter (omitted in a manual call → segments simply overshoot) |
 | [`cellLength`](../cell_length/)    | Number: cell size in pixels                                                                      |

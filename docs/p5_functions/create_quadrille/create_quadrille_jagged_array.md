@@ -39,7 +39,7 @@ function draw() {
 > **Note**
 >
 > **Observation about images**
-> Images are loaded in the `async` [setup](https://p5js.org/reference/p5/setup) function using `await` with [loadImage](https://p5js.org/reference/p5/loadImage) to ensure they are fully available before being used.
+> Images are loaded in the `async` [setup](https://p5js.org/reference/p5/setup/) function using `await` with [loadImage](https://p5js.org/reference/p5/loadImage/) to ensure they are fully available before being used.
 
 ## Example 2: Videos, Text, Colors, Numbers, and Emojis
 
@@ -84,7 +84,7 @@ function mouseClicked() {
 > **Note**
 >
 > **Observations about video**
-> 1. **Loading the Video:** Videos are loaded in the `async` `setup()` function with `await` and immediately hidden using the `destino` [hide](https://p5js.org/reference/p5.Element/hide/) method to remove default controls.
+> 1. **Loading the Video:** Videos are loaded in the `async` `setup()` function with `await` and immediately hidden using the `destino` [hide](https://p5js.org/reference/p5.Element/hide) method to remove default controls.
 > 2. **Interactive Playback Toggle:** This code toggles the video playback when the mouse is clicked:
 >    ```javascript
 >    destino.looping ? destino.pause() : destino.loop();
@@ -192,7 +192,7 @@ function ringTorus() {
 > **Note**
 >
 > **Observations about [WEBGL](https://p5js.org/reference/p5/createCanvas/) mode and function cells**
-> 1. **3D Function Cells:** Using `WEBGL` mode as the third argument to `createCanvas()` enables 3D function-based cells like `ringTorus`, which can render geometry using primitives such as [`box`](https://p5js.org/reference/p5/box), [`sphere`](https://p5js.org/reference/p5/sphere), and [`torus`](https://p5js.org/reference/p5/torus).
+> 1. **3D Function Cells:** Using `WEBGL` mode as the third argument to `createCanvas()` enables 3D function-based cells like `ringTorus`, which can render geometry using primitives such as [`box`](https://p5js.org/reference/p5/box/), [`sphere`](https://p5js.org/reference/p5/sphere/), and [`torus`](https://p5js.org/reference/p5/torus/).
 > 2. **Font Limitations:** In `WEBGL` mode, fonts must be loaded manually, and emojis are not supported (the only known limitation).
 > 3. **Origin in the Canvas:** In `WEBGL` mode, the canvas origin defaults to the **center**. To align the top-left of the quadrille with the canvas, use `drawQuadrille(quadrille, { origin: CORNER })`.
 > 4. **Origin in Function Cells:** Likewise, within each function cell (such as `ringTorus`), the coordinate origin is also the center of the cell. To draw from the top-left corner instead, pass `options: { origin: CORNER }` to `drawQuadrille()`.

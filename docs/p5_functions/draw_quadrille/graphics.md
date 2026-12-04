@@ -3,7 +3,7 @@ title: "graphics"
 weight: 11
 ---
 
-The `graphics` parameter renders quadrilles onto a custom [p5.Graphics](https://p5js.org/reference/#/p5.Graphics) buffer, enabling flexible compositing and advanced texturing.
+The `graphics` parameter renders quadrilles onto a custom [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/) buffer, enabling flexible compositing and advanced texturing.
 
 ## Example 1
 
@@ -104,4 +104,4 @@ The **`WEBGL` mode** in **`p5.js`** has a **higher carbon footprint** due to its
 
 | Param    | Description                                                                                                |
 |----------|------------------------------------------------------------------------------------------------------------|
-| `graphics` | [p5.Graphics](https://p5js.org/reference/#/p5.Graphics): Renderer target. Defaults to `this` (main canvas) |
+| `graphics` | [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/): Renderer target. Defaults to `this` (main canvas) |

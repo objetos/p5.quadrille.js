@@ -4,7 +4,7 @@ weight: 9
 symbol: isColor
 ---
 
-Returns `true` if the cell found at `(row, col)` is a [color](https://p5js.org/reference/#/p5.Color) and `false` otherwise.
+Returns `true` if the cell found at `(row, col)` is a [color](https://p5js.org/reference/p5/p5.Color/) and `false` otherwise.
 
 ## Syntax
 

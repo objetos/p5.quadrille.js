@@ -55,4 +55,4 @@ function draw() {
 
 | Param    | Description                                                                      |
 |----------|----------------------------------------------------------------------------------|
-| `outline`  | String \| [p5.Color](https://p5js.org/reference/#/p5.Color): Specifies the color used for drawing the quadrille outline. Default is `Quadrille.outline`, which is `'OrangeRed'` |
+| `outline`  | String \| [p5.Color](https://p5js.org/reference/p5/p5.Color/): Specifies the color used for drawing the quadrille outline. Default is `Quadrille.outline`, which is `'OrangeRed'` |

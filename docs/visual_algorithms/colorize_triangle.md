@@ -100,6 +100,6 @@ function pickCorners() {
 | `col1`    | Number: vertex1 col coordinate                                                                         |
 | `row2`    | Number: vertex2 row coordinate                                                                         |
 | `col2`    | Number: vertex2 col coordinate                                                                         |
-| `color0`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : vertex0 color to be interpolated                   |
-| `color1`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : vertex1 color to be interpolated default is `color0` |
-| `color2`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : vertex2 color to be interpolated default is `color0` |
+| `color0`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : vertex0 color to be interpolated                   |
+| `color1`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : vertex1 color to be interpolated default is `color0` |
+| `color2`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : vertex2 color to be interpolated default is `color0` |
