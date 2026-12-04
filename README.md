@@ -124,7 +124,7 @@ Let `n` be the total number of cells in the quadrille.
 
 - Tested in real-world scenarios:  
   – Object-Oriented Programming courses at UNAL.  
-  – National and international game jams with the UNGames group.  
+  – Game jams with the [GDD](https://gdd-col.itch.io/) group (gamers, developers and designers).  
 - Fosters creativity and problem-solving in both classroom and jam settings.  
 
 # Releases
