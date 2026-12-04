@@ -53,4 +53,4 @@ function draw() {
 
 | Param     | Description                                                                            |
 |-----------|----------------------------------------------------------------------------------------|
-| `textColor` | String \| [p5.Color](https://p5js.org/reference/#/p5.Color): Specifies the color used for drawing the text. The default is `Quadrille.textColor`, which is `'DodgerBlue'` |
+| `textColor` | String \| [p5.Color](https://p5js.org/reference/p5/p5.Color/): Specifies the color used for drawing the text. The default is `Quadrille.textColor`, which is `'DodgerBlue'` |

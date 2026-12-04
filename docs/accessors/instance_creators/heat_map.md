@@ -4,7 +4,7 @@ weight: 6
 symbol: heatMap
 ---
 
-Returns this quadrille's numbers as a new **color** quadrille: `hot` at `0`, `cold` at the largest number present, [lerpColor](https://p5js.org/reference/p5/lerpColor) in between. Number cells map to colors; every other cell comes back empty, so a [reach](../../queries/reach/) field maps to exactly its reachable region — and keeps its numbers, since the result is a new quadrille.
+Returns this quadrille's numbers as a new **color** quadrille: `hot` at `0`, `cold` at the largest number present, [lerpColor](https://p5js.org/reference/p5/lerpColor/) in between. Number cells map to colors; every other cell comes back empty, so a [reach](../../queries/reach/) field maps to exactly its reachable region — and keeps its numbers, since the result is a new quadrille.
 
 ## Example
 

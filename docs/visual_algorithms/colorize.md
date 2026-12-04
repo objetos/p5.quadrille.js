@@ -34,7 +34,7 @@ function draw() {
 
 | Param     | description                                                                                            |
 |-----------|--------------------------------------------------------------------------------------------------------|
-| `color0`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : corner0 color to be interpolated                   |
-| `color1`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : corner1 color to be interpolated default is `color0` |
-| `color2`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : corner2 color to be interpolated default is `color0` |
-| `color3`  | [p5.Color](https://p5js.org/reference/#/p5.Color) : corner3 color to be interpolated default is `color0` |
+| `color0`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : corner0 color to be interpolated                   |
+| `color1`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : corner1 color to be interpolated default is `color0` |
+| `color2`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : corner2 color to be interpolated default is `color0` |
+| `color3`  | [p5.Color](https://p5js.org/reference/p5/p5.Color/) : corner3 color to be interpolated default is `color0` |

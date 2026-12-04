@@ -4,7 +4,7 @@ weight: 10
 symbol: createQuadrille
 ---
 
-Converts an `image` (a [p5.Image](https://p5js.org/reference/#/p5.Image), [p5.Graphics](https://p5js.org/reference/#/p5.Graphics)) or video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/) into a quadrille with the specified number of columns (`width`), pixelating the image into cells.
+Converts an `image` (a [p5.Image](https://p5js.org/reference/p5/p5.Image/), [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/)) or video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/) into a quadrille with the specified number of columns (`width`), pixelating the image into cells.
 
 ## Example
 
@@ -39,4 +39,4 @@ function draw() {
 | Param  | Description                                                                                         |
 |--------|-----------------------------------------------------------------------------------------------------|
 | `width`  | Number: The total number of columns for the quadrille                                               |
-| `image`  | [p5.Image](https://p5js.org/reference/#/p5.Image), [p5.Graphics](https://p5js.org/reference/#/p5.Graphics) or video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/): The image to be pixelated into the quadrille |
+| `image`  | [p5.Image](https://p5js.org/reference/p5/p5.Image/), [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/) or video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/): The image to be pixelated into the quadrille |

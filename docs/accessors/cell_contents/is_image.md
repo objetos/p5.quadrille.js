@@ -4,7 +4,7 @@ weight: 10
 symbol: isImage
 ---
 
-Returns `true` if the cell at `(row, col)` contains a valid image-related type such as an [image](https://p5js.org/reference/#/p5.Image), [graphics](https://p5js.org/reference/#/p5.Graphics), or [framebuffer](https://p5js.org/reference/#/p5.Framebuffer), or if it is a [video](https://p5js.org/reference/#/p5.MediaElement) element, and `false` otherwise.
+Returns `true` if the cell at `(row, col)` contains a valid image-related type such as an [image](https://p5js.org/reference/p5/p5.Image/), [graphics](https://p5js.org/reference/p5/p5.Graphics/), or [framebuffer](https://p5js.org/reference/p5/p5.Framebuffer/), or if it is a [video](https://p5js.org/reference/p5/p5.MediaElement/) element, and `false` otherwise.
 
 ## Syntax
 

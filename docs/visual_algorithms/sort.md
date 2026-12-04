@@ -53,11 +53,11 @@ function draw() {
 | Param            | Description                                                                                                                                  |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mode`           | String: Either `LUMA`, `AVG`, or `DISTANCE`; default is `LUMA`                                                                               |
-| `target`         | [p5.Color](https://p5js.org/reference/#/p5.Color): target color for `DISTANCE` mode; default is [Quadrille.outline](../../p5_functions/draw_quadrille/outline/) |
+| `target`         | [p5.Color](https://p5js.org/reference/p5/p5.Color/): target color for `DISTANCE` mode; default is [Quadrille.outline](../../p5_functions/draw_quadrille/outline/) |
 | `ascending`      | Boolean: sort order; default is `true`                                                                                                       |
-| `textColor`      | [p5.Color](https://p5js.org/reference/#/p5.Color): text sampling color; default is [Quadrille.textColor](../../p5_functions/draw_quadrille/text_color/)        |
+| `textColor`      | [p5.Color](https://p5js.org/reference/p5/p5.Color/): text sampling color; default is [Quadrille.textColor](../../p5_functions/draw_quadrille/text_color/)        |
 | `textZoom`       | Number: text zoom level; default is [source.textZoom](../../p5_functions/draw_quadrille/text_zoom/)                                                            |
-| `background`     | [p5.Color](https://p5js.org/reference/#/p5.Color): background sampling; default is `Quadrille.background`, which is set to `white`           |
+| `background`     | [p5.Color](https://p5js.org/reference/p5/p5.Color/): background sampling; default is `Quadrille.background`, which is set to `white`           |
 | `cellLength`     | Number: cell sampling length; default is source [width](../../properties/read_write/width/)                                                               |
 | `tileDisplay`    | Function: empty cell drawing procedure; default is [Quadrille.tileDisplay](../../p5_functions/draw_quadrille/display_fns/)                                     |
 | `imageDisplay`   | Function: drawing procedure for image-filled cells; default is [Quadrille.imageDisplay](../../p5_functions/draw_quadrille/display_fns/)                        |

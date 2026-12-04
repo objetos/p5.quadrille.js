@@ -45,9 +45,9 @@ Use this method to implement other sorting criteria of the `quadrille` cells.
 | `symbolDisplay`  | Function: symbol filled cell drawing custom procedure. No static default provided                                 |
 | `arrayDisplay`   | Function: array filled cell drawing custom procedure. No static default provided                                 |
 | `objectDisplay`  | Function: object filled cell drawing custom procedure. No static default provided                                |
-| `background`     | [p5.Color](https://p5js.org/reference/#/p5.Color): background sampling default is `Quadrille.background`, which is set to `white` |
+| `background`     | [p5.Color](https://p5js.org/reference/p5/p5.Color/): background sampling default is `Quadrille.background`, which is set to `white` |
 | `cellLength`     | Number: cell sampling length. Default is quadrille [width](../../properties/read_write/width/)                                 |
 | `outlineWeight`  | Number: edge weight. Default is [Quadrille.outlineWeight](../../p5_functions/draw_quadrille/outline_weight/). Use `0` to discard all edges |
-| `outline`        | [p5.Color](https://p5js.org/reference/#/p5.Color): edge color. Default is [Quadrille.outline](../../p5_functions/draw_quadrille/outline/)       |
-| `textColor`      | [p5.Color](https://p5js.org/reference/#/p5.Color): text sampling color. Default is [Quadrille.textColor](../../p5_functions/draw_quadrille/text_color/) |
+| `outline`        | [p5.Color](https://p5js.org/reference/p5/p5.Color/): edge color. Default is [Quadrille.outline](../../p5_functions/draw_quadrille/outline/)       |
+| `textColor`      | [p5.Color](https://p5js.org/reference/p5/p5.Color/): text sampling color. Default is [Quadrille.textColor](../../p5_functions/draw_quadrille/text_color/) |
 | `textZoom`       | Number: text zoom level. Default is [Quadrille.textZoom](../../p5_functions/draw_quadrille/text_zoom/)                               |

@@ -4,7 +4,7 @@ weight: 11
 symbol: createQuadrille
 ---
 
-Converts an `image` (a [p5.Image](https://p5js.org/reference/#/p5.Image), [p5.Graphics](https://p5js.org/reference/#/p5.Graphics), or a video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/)) into a pixelated quadrille. The `coherence` parameter **must be provided** to control spatial coherence; omitting it invokes [createQuadrille(width, image)](../create_quadrille_width_image/).
+Converts an `image` (a [p5.Image](https://p5js.org/reference/p5/p5.Image/), [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/), or a video [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/)) into a pixelated quadrille. The `coherence` parameter **must be provided** to control spatial coherence; omitting it invokes [createQuadrille(width, image)](../create_quadrille_width_image/).
 
 ## Example
 
@@ -47,5 +47,5 @@ function draw() {
 | Param       | Description                                                                                         |
 |-------------|-----------------------------------------------------------------------------------------------------|
 | `width`     | Number: The total number of columns for the quadrille                                               |
-| `image`     | [p5.Image](https://p5js.org/reference/#/p5.Image), [p5.Graphics](https://p5js.org/reference/#/p5.Graphics), or [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/): The image to be pixelated into the quadrille |
+| `image`     | [p5.Image](https://p5js.org/reference/p5/p5.Image/), [p5.Graphics](https://p5js.org/reference/p5/p5.Graphics/), or [p5.MediaElement](https://p5js.org/reference/p5/p5.MediaElement/): The image to be pixelated into the quadrille |
 | `coherence` | Boolean: Defines whether to preserve spatial coherence when converting the image. **Required**      |
