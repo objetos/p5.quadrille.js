@@ -1,7 +1,7 @@
 /**
  * @file Adds `createQuadrille` and `drawQuadrille` functions to the p5 prototype.
  * @module p5.quadrille/addon
- * @version 3.6.0
+ * @version 3.6.1
  * @author JP Charalambos
  * @license GPL-3.0-only
  *
@@ -41,15 +41,18 @@ p5.registerAddon((p5, fn) => {
    * view. The view aliases the array. Exact contract and limitations vs a
    * full Quadrille (single source of truth — referenced by Quadrille._view):
    * 1. Empty means null (or undefined) — never false, 0, or '': a bool[][]
-   *    renders ✅/❎ and zeros render dark; filter at draw or normalize.
+   *    renders ✓/✗ and zeros render dark; filter at draw or normalize.
    * 2. Display is the only verb arrays get — no algebra, queries, or
    *    transforms on raw arrays; adopt the returned view (aliases) or
    *    createQuadrille (copies, normalizes, owns) for the rest of the API.
    * 3. Aliasing is cell-deep, not shape-deep: fill/clear/replace/flood on
    *    the view write through to the array, while rotate/transpose/shift/
-   *    sort and resizing rebuild memory and silently detach the view.
-   * 4. Nothing is normalized: width is row 0's length — shorter rows render
-   *    their missing tail empty, longer rows truncate, holes render empty.
+   *    sort, the algebra merge when it rebuilds memory (an offset or a size
+   *    mismatch), resizing, and assigning memory2D silently detach the view.
+   * 4. The board is the window: width is row 0's length and every verb works on
+   *    that height×width rectangle. Missing cells read empty, holes read empty;
+   *    cells beyond width are outside the board and are never read, written or
+   *    cleared — nothing is normalized.
    * 5. One small view object is allocated per call (cell data is never
    *    copied); hold the returned view and draw it for zero allocation.
    * 6. mouseRow/mouseCol are live on the instance this call just drew —
@@ -129,7 +132,7 @@ p5.registerAddon((p5, fn) => {
     } = params;
     quadrille._mode = (graphics._renderer instanceof p5.RendererGL) ? 'webgl' : 'p2d';
     // Warn: here we align with p5 conventions
-    // https://p5js.org/learn/getting-started-in-webgl-coords-and-transform.html
+    // https://p5js.org/tutorials/coordinates-and-transformations/
     origin ??= quadrille._mode === 'webgl' ? 'center' : 'corner';
     quadrille._origin = origin;
     options.origin ??= quadrille._mode === 'webgl' ? 'center' : 'corner'; // options.origin ??= origin; // other option

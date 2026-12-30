@@ -1,3 +1,33 @@
+A patch release: the sampler holds one graphics target instead of leaking one per
+cell, `clear()` now writes through a live view as documented, and the data layer
+ships a headless test suite.
+
+## What's new
+
+### The library
+
+- **`sample` reuses its target.** `Quadrille.sample` accepts an optional `graphics`,
+  renders into it and leaves it in place; when it creates its own, it removes it.
+- **`sort` samples each distinct value once.** One target serves the whole sort
+  instead of two renders per comparison. This also fixes `sort` in instance mode.
+- **`clear()` clears in place.** A view's cells are nulled through the caller's
+  rows, matching the documented write-through contract; `randomize` and `maze`
+  inherit the behavior.
+- **The view's board is its window.** Width is row 0's length and every verb works
+  on that height×width rectangle: `toArray`, `clone`, `memory2D`, `row` and
+  `fill(row, value)` pad or truncate to it, and whole-row clears leave cells
+  beyond it untouched. Owned boards are unchanged.
+- **`clone()` keeps the instance class.** Subclasses clone as themselves.
+- **Constructor fallback.** An unmatched argument list warns and yields an empty
+  board instead of leaving the instance without memory.
+- **Chaining restored** on `colorize`, `colorizeTriangle` and `rasterize`.
+- **Tests.** `npm test` runs a headless `node:test` suite; the test loader resolves
+  `p5` to `p5/node`, so the suite runs under Node without a DOM.
+- `Quadrille.VERSION` reports 3.6.1. The npm package is published separately
+  (`npm publish` at this tag); the release workflow deploys the API site only.
+
+---
+
 A function handed to a fill now declares itself by what it returns. The release
 also removes the two statics that used to do the declaring.
 

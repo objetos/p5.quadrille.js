@@ -5,10 +5,10 @@ weight: 15
 
 `drawQuadrille` also renders a raw 1D or 2D JS array directly, wrapping it on the fly as a live [zero-copy](https://en.wikipedia.org/wiki/Zero-copy) **view**: a real quadrille that [aliases](https://en.wikipedia.org/wiki/Aliasing_%28computing%29) the array — reads and writes go through; nothing is copied or repaired. The call returns the view, with [mouseRow](../../../properties/read_only/mouse_row/)/[mouseCol](../../../properties/read_only/mouse_col/) live on it. The exact contract and limitations vs a full quadrille:
 
-1. **Empty means `null` (or `undefined`)** — never `false`, `0`, or `''`: a `bool[][]` renders ✅/❎ and zeros render dark; filter at draw or normalize.
+1. **Empty means `null` (or `undefined`)** — never `false`, `0`, or `''`: a `bool[][]` renders ✓/✗ and zeros render dark; filter at draw or normalize.
 2. **Display is the only verb arrays get** — no algebra, queries, or transforms on raw arrays; adopt the returned view (aliases) or [createQuadrille](../../create_quadrille/) (copies, normalizes, owns) for the rest of the API.
-3. **Aliasing is cell-deep, not shape-deep**: `fill`/`clear`/`replace`/flood on the view write through to the array, while `rotate`/`transpose`/`shift`/`sort` and resizing rebuild memory and silently detach the view.
-4. **Nothing is normalized**: width is row 0's length — shorter rows render their missing tail empty, longer rows truncate, holes render empty.
+3. **Aliasing is cell-deep, not shape-deep**: `fill`/`clear`/`replace`/flood on the view write through to the array, while `rotate`/`transpose`/`shift`/`sort`, the algebra `merge` when it rebuilds memory (an offset or a size mismatch), resizing, and assigning `memory2D` silently detach the view.
+4. **The board is the window**: width is row 0's length and every verb works on that height × width rectangle. Missing cells read empty, holes read empty; cells beyond width are outside the board and are never read, written or cleared — nothing is normalized.
 5. **One small view object is allocated per call** (cell data is never copied) — fine at sketch scale.
 6. **`mouseRow`/`mouseCol` are live on the instance the call just drew** — capture the return value each frame rather than keeping a stale one.
 
@@ -44,7 +44,7 @@ function mousePressed() {
 
 > **Note**
 >
-> Note how the `bool[][]` row renders ✅/❎ and the zeros render dark (point 1): emptiness is `null`, day one — not falsiness.
+> Note how the `bool[][]` row renders ✓/✗ and the zeros render dark (point 1): emptiness is `null`, day one — not falsiness.
 
 > **Note**
 >

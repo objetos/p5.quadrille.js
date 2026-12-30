@@ -4,7 +4,7 @@ weight: 3
 symbol: toImage
 ---
 
-Returns a [p5.Image](https://p5js.org/reference/p5/p5.Image/) representation of this quadrille.
+Saves this quadrille as an image file (`png` or `jpg`).
 
 ## Syntax
 

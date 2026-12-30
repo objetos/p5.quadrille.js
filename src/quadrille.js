@@ -1,7 +1,7 @@
 /**
  * @file Defines the Quadrille class — the core data structure of the p5.quadrille.js library.
  * @module p5.quadrille/quadrille
- * @version 3.6.0
+ * @version 3.6.1
  * @author JP Charalambos
  * @license GPL-3.0-only
  *
@@ -27,7 +27,7 @@ class Quadrille {
    * @type {string}
    * @group p5_functions
    */
-  static VERSION = '3.6.0';
+  static VERSION = '3.6.1';
 
   // CLASSIFIER
 
@@ -215,8 +215,8 @@ class Quadrille {
 
   /**
    * Gets the background color used in sort().
-   * Not read by `sort` as of 3.5.0: the param never falls back to it, so the
-   * static is write-only and the site does not document it yet.
+   * When `sort`'s `background` param is omitted, `sample` falls back to this
+   * static; it is not published on the site.
    * @returns {string}
    * @ignore
    */
@@ -547,11 +547,13 @@ class Quadrille {
    * The view aliases the caller's memory — it reads and writes the array;
    * that's the point. Cell mutators (fill, clear, replace, flood) write
    * through to the array; shape transforms (rotate, transpose, shift, sort,
-   * resizing) rebuild internal memory and silently detach the view. Holes
-   * (undefined) and ragged rows render as empty cells via read semantics —
-   * nothing is copied, normalized, or repaired. A 1D array wraps as a single
-   * row (first-element detection, mirroring createQuadrille); for 2D arrays
-   * the skeleton is validated: every row must be an array.
+   * resizing) rebuild internal memory and silently detach the view. Width is
+   * row 0's length and the board is that height×width window: holes and missing
+   * cells read empty, and cells beyond width are outside the board — no verb
+   * reads, writes or clears them. Nothing is copied, normalized, or repaired.
+   * A 1D array wraps as a single row (first-element detection, mirroring
+   * createQuadrille); for 2D arrays the skeleton is validated: every row must be
+   * an array.
    * Used internally by `drawQuadrille` when passed an array; the numbered
    * contract/limitations list lives in the drawQuadrille docs (single source).
    * @param {p5} p - The p5 instance.
@@ -733,6 +735,14 @@ class Quadrille {
       this.fill(args[2], args[3], args[4]);
       return;
     }
+    // Unrecognized argument forms warn and fall back to an empty rectangular board,
+    // so a constructed instance never leaves `_memory2D` undefined.
+    const width = Number.isFinite(args[0]) && args[0] > 0 ? Math.floor(args[0]) : 8;
+    const height = Number.isFinite(args[1]) && args[1] > 0 ? Math.floor(args[1]) : 8;
+    console.warn(
+      `Quadrille: unrecognized constructor arguments (${args.length}); creating an empty ${width}×${height} quadrille.`
+    );
+    this._memory2D = Array(height).fill().map(() => Array(width).fill(null));
   }
 
   _init1D(memory1D, width = memory1D.length) {
@@ -1612,7 +1622,14 @@ class Quadrille {
    */
   clear(...args) {
     if (args.length === 0) {
-      this._memory2D = this._memory2D.map(row => row.map(cell => this._clearCell(cell)));
+      // Clear in place so a live view keeps aliasing the caller's array.
+      const width = this.width;
+      for (const row of this._memory2D) {
+        const limit = Math.min(row.length, width);
+        for (let col = 0; col < limit; col++) {
+          row[col] = this._clearCell(row[col]);
+        }
+      }
     }
     if (args.length === 1 && typeof args[0] === 'function') {
       this.visit(({ row, col, value }) => {
@@ -1621,7 +1638,11 @@ class Quadrille {
     }
     if (args.length === 1 && typeof args[0] === 'number') {
       if (this.isValid(args[0], 0)) {
-        this._memory2D[args[0]] = this._memory2D[args[0]].map(cell => this._clearCell(cell));
+        const row = this._memory2D[args[0]];
+        const limit = Math.min(row.length, this.width);
+        for (let col = 0; col < limit; col++) {
+          row[col] = this._clearCell(row[col]);
+        }
       }
     }
     if ((args.length === 1 || args.length === 2) && typeof args[0] === 'bigint') {
@@ -1722,11 +1743,14 @@ class Quadrille {
       if (this.isValid(args[0], 0)) {
         const row = args[0];
         const value = args[1];
-        // Array.from (not map): hole-safe for array views; rebuilt row normalizes undefined → null
-        this._memory2D[row] = Array.from(this._memory2D[row], (cell, col) => {
-          cell = this._clearCell(cell);
-          return value === undefined ? null : this._parseFn(value, row, col);
-        });
+        const rowData = this._memory2D[row];
+        const width = this.width;
+        // The window is the row's width: fill it in place; cells beyond width are
+        // outside the board (borrowed views) and stay untouched.
+        for (let col = 0; col < width; col++) {
+          if (col < rowData.length) this._clearCell(rowData[col]);
+          rowData[col] = value === undefined ? null : this._parseFn(value, row, col);
+        }
       }
     }
     if ((args.length === 2 || args.length === 3) &&
@@ -2362,9 +2386,29 @@ class Quadrille {
    * @group reformatter
    */
   toArray() {
-    // flatMap + Array.from (not flat): hole-safe for array views — flat() drops holes,
-    // which would misalign shift() and any 1D consumer; holes flatten as null
-    return this._memory2D.flatMap(row => Array.from(row, v => v ?? null));
+    // The window is height × width: short rows pad with null, long rows truncate.
+    const width = this.width;
+    const memory2D = this._memory2D;
+    const out = new Array(this.height * width);
+    for (let row = 0, i = 0; row < this.height; row++, i += width) {
+      this._windowRow(memory2D[row], out, i);
+    }
+    return out;
+  }
+
+  /**
+   * Copies a row's window cells into `out` at `offset`: short rows pad with null,
+   * long rows truncate. The board is the height × width window.
+   * @param {Array} row - Source row.
+   * @param {Array} out - Destination array.
+   * @param {number} [offset=0] - Destination index of the row's first cell.
+   * @private
+   */
+  _windowRow(row, out, offset = 0) {
+    const width = this.width;
+    for (let col = 0; col < width; col++) {
+      out[offset + col] = row[col] ?? null;
+    }
   }
 
   /**
@@ -2467,10 +2511,15 @@ class Quadrille {
    */
   clone() {
     const H = this.height;
+    const W = this.width;
     const src = this._memory2D;
     const mem = new Array(H);
-    for (let r = 0; r < H; r++) mem[r] = src[r].slice();
-    const clone = Object.create(Quadrille.prototype);
+    for (let r = 0; r < H; r++) {
+      const row = new Array(W);
+      this._windowRow(src[r], row);
+      mem[r] = row;
+    }
+    const clone = Object.create(this.constructor.prototype);
     clone._p = this._p;
     clone._memory2D = mem;
     clone._cellLength = this._cellLength;
@@ -2570,8 +2619,9 @@ class Quadrille {
    */
   row(row) {
     if (!this.isValid(row, 0)) return;
-    const srcRow = this._memory2D[row];
-    return this.constructor._allocQ(this, [srcRow.slice()]);
+    const out = new Array(this.width);
+    this._windowRow(this._memory2D[row], out);
+    return this.constructor._allocQ(this, [out]);
   }
 
   /**
@@ -2717,6 +2767,7 @@ class Quadrille {
       [this._p.red(color1), this._p.green(color1), this._p.blue(color1), this._p.alpha(color1)],
       [this._p.red(color2), this._p.green(color2), this._p.blue(color2), this._p.alpha(color2)]
     );
+    return this;
   }
 
   /**
@@ -2730,6 +2781,7 @@ class Quadrille {
   colorize(color0, color1 = color0, color2 = color0, color3 = color0) {
     this.colorizeTriangle(0, 0, this.height - 1, 0, 0, this.width - 1, color0, color1, color2);
     this.colorizeTriangle(this.height - 1, 0, 0, this.width - 1, this.height - 1, this.width - 1, color1, color2, color3);
+    return this;
   }
 
   /**
@@ -2778,6 +2830,7 @@ class Quadrille {
   rasterize(shader, array0, array1 = array0, array2 = array0, array3 = array0) {
     this.rasterizeTriangle(0, 0, this.height - 1, 0, 0, this.width - 1, shader, array0, array1, array2);
     this.rasterizeTriangle(this.height - 1, 0, 0, this.width - 1, this.height - 1, this.width - 1, shader, array1, array2, array3);
+    return this;
   }
 
   _barycentric_coords(row, col, row0, col0, row1, col1, row2, col2) {
@@ -2855,55 +2908,43 @@ class Quadrille {
     functionDisplay,
     tileDisplay
   } = {}) {
-    let memory1D = this.toArray();
+    const memory1D = this.toArray();
     const params = {
       background, cellLength, textColor, textZoom, imageDisplay, colorDisplay, outline, textFont, origin, options,
       outlineWeight, stringDisplay, numberDisplay, bigintDisplay, booleanDisplay,
       symbolDisplay, arrayDisplay, objectDisplay, functionDisplay, tileDisplay,
       renderer: 'p2d' // renderer: this._mode // kills machine in webgl!
     };
-    switch (mode) {
-      case 'DISTANCE':
-        memory1D.sort((valueA, valueB) => {
-          params.value = valueA;
-          const sa = this.constructor.sample({ ...params, value: valueA });
-          const sb = this.constructor.sample({ ...params, value: valueB });
-          const wa = Math.sqrt(
-            Math.pow((sa.r / sa.total) - this._p.red(target), 2) +
-            Math.pow((sa.g / sa.total) - this._p.green(target), 2) +
-            Math.pow((sa.b / sa.total) - this._p.blue(target), 2) +
-            Math.pow((sa.a / sa.total) - this._p.alpha(target), 2)
-          );
-          const wb = Math.sqrt(
-            Math.pow((sb.r / sb.total) - this._p.red(target), 2) +
-            Math.pow((sb.g / sb.total) - this._p.green(target), 2) +
-            Math.pow((sb.b / sb.total) - this._p.blue(target), 2) +
-            Math.pow((sb.a / sb.total) - this._p.alpha(target), 2)
-          );
-          return wa - wb;
-        });
-        break;
-      case 'AVG':
-        memory1D.sort((valueA, valueB) => {
-          const sa = this.constructor.sample({ ...params, value: valueA });
-          const sb = this.constructor.sample({ ...params, value: valueB });
-          const wa = 0.333 * sa.r + 0.333 * sa.g + 0.333 * sa.b;
-          const wb = 0.333 * sb.r + 0.333 * sb.g + 0.333 * sb.b;
-          return wa - wb;
-        });
-        break;
-      case 'LUMA':
-      default:
-        memory1D.sort((valueA, valueB) => {
-          const sa = this.constructor.sample({ ...params, value: valueA });
-          const sb = this.constructor.sample({ ...params, value: valueB });
-          const wa = 0.299 * sa.r + 0.587 * sa.g + 0.114 * sa.b;
-          const wb = 0.299 * sb.r + 0.587 * sb.g + 0.114 * sb.b;
-          return wa - wb;
-        });
-        break;
+    const targetChannels = mode === 'DISTANCE'
+      ? [this._p.red(target), this._p.green(target), this._p.blue(target), this._p.alpha(target)]
+      : null;
+    const weight = mode === 'DISTANCE'
+      ? sample => Math.sqrt(
+        Math.pow(sample.r / sample.total - targetChannels[0], 2) +
+        Math.pow(sample.g / sample.total - targetChannels[1], 2) +
+        Math.pow(sample.b / sample.total - targetChannels[2], 2) +
+        Math.pow(sample.a / sample.total - targetChannels[3], 2))
+      : mode === 'AVG'
+        ? sample => 0.333 * sample.r + 0.333 * sample.g + 0.333 * sample.b
+        : sample => 0.299 * sample.r + 0.587 * sample.g + 0.114 * sample.b;
+    const graphics = this._p.createGraphics(cellLength, cellLength, params.renderer);
+    try {
+      // One sample per distinct value, not two per comparison.
+      const weights = new Map();
+      const weightOf = value => {
+        let w = weights.get(value);
+        if (w === undefined) {
+          w = weight(this.constructor.sample({ ...params, graphics, value }));
+          weights.set(value, w);
+        }
+        return w;
+      };
+      memory1D.sort((valueA, valueB) => weightOf(valueA) - weightOf(valueB));
+    } finally {
+      graphics.remove();
     }
-    this._init1D(memory1D = ascending ? memory1D : memory1D.reverse(), this.width);
+    ascending || memory1D.reverse();
+    this._init1D(memory1D, this.width);
     return this;
   }
 
@@ -2911,6 +2952,7 @@ class Quadrille {
    * Renders a cell and returns its average RGBA values as a literal object.
    * @param {Object} [params={}] - Sampling parameters.
    * @param {*} params.value - Cell content to sample.
+   * @param {p5.Graphics} [params.graphics] - Reusable target to sample into; left in place. If omitted, a temporary one is created and removed.
    * @param {p5.Font} [params.textFont]
    * @param {string} [params.origin='corner']
    * @param {Object} [params.options={}]
@@ -2937,6 +2979,7 @@ class Quadrille {
    */
   static sample({
     value,
+    graphics,
     textFont,
     origin = 'corner',
     options = {},
@@ -2959,25 +3002,42 @@ class Quadrille {
     textColor = this.textColor,
     textZoom = this.textZoom
   } = {}) {
-    const graphics = createGraphics(cellLength, cellLength, renderer);
-    graphics.background(background);
-    const params = {
-      graphics, value, textColor, textZoom, outline, outlineWeight, cellLength, textFont, origin, options,
-      imageDisplay, colorDisplay, stringDisplay, numberDisplay, bigintDisplay, booleanDisplay,
-      symbolDisplay, arrayDisplay, objectDisplay, functionDisplay, tileDisplay
-    };
-    this._display(params);
-    graphics.loadPixels();
-    let r = 0, g = 0, b = 0, a = 0;
-    const total = graphics.pixels.length / 4;
-    for (let i = 0; i < total; i++) {
-      r += graphics.pixels[4 * i];
-      g += graphics.pixels[4 * i + 1];
-      b += graphics.pixels[4 * i + 2];
-      a += graphics.pixels[4 * i + 3];
+    let ownGraphics = false;
+    if (graphics == null) {
+      if (typeof createGraphics !== 'function') {
+        throw new Error('Quadrille.sample: pass a p5.Graphics as `graphics` in instance mode.');
+      }
+      graphics = createGraphics(cellLength, cellLength, renderer);
+      ownGraphics = true;
     }
-    graphics.updatePixels();
-    return { r, g, b, a, total };
+    try {
+      graphics.background(background);
+      const params = {
+        graphics, value, textColor, textZoom, outline, outlineWeight, cellLength, textFont, origin, options,
+        imageDisplay, colorDisplay, stringDisplay, numberDisplay, bigintDisplay, booleanDisplay,
+        symbolDisplay, arrayDisplay, objectDisplay, functionDisplay, tileDisplay
+      };
+      // Contain the draw so a reusable target's style state survives the sample.
+      graphics.push();
+      try {
+        this._display(params);
+      } finally {
+        graphics.pop();
+      }
+      graphics.loadPixels();
+      let r = 0, g = 0, b = 0, a = 0;
+      const total = graphics.pixels.length / 4;
+      for (let i = 0; i < total; i++) {
+        r += graphics.pixels[4 * i];
+        g += graphics.pixels[4 * i + 1];
+        b += graphics.pixels[4 * i + 2];
+        a += graphics.pixels[4 * i + 3];
+      }
+      graphics.updatePixels();
+      return { r, g, b, a, total };
+    } finally {
+      ownGraphics && graphics.remove?.();
+    }
   }
 
   // HELPER RENDER FUNCTIONS

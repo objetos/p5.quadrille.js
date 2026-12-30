@@ -16,7 +16,7 @@
  * `script` is the build a page's examples load; the pin is also the version the
  * host name list is generated from.
  */
-const p5 = { version: '2.3.2', script: 'lib/p5.min.js' };
+const p5 = { version: '2.4.0', script: 'lib/p5.min.js' };
 
 /**
  * The p5 addon host: `registerAddon` hands the addon the namespace and the

@@ -69,7 +69,7 @@ The remaining parameters in the `{ options }` object use their default values, m
 | [`stringDisplay`](display_fns/) | Function: Renders strings in cells. Default is `Quadrille.stringDisplay`                              |
 | [`numberDisplay`](display_fns/) | Function: Renders numbers in cells as grayscale values. Default is `Quadrille.numberDisplay`          |
 | [`bigintDisplay`](display_fns/) | Function: Renders BigInt values using `numberDisplay`. Default is `Quadrille.bigintDisplay`           |
-| [`booleanDisplay`](display_fns/) | Function: Renders boolean values as ✅ or ❎. Default is `Quadrille.booleanDisplay`                    |
+| [`booleanDisplay`](display_fns/) | Function: Renders boolean values as ✓ or ✗. Default is `Quadrille.booleanDisplay`                     |
 | [`colorDisplay`](display_fns/) | Function: Renders colors in cells. Default is `Quadrille.colorDisplay`                                |
 | [`imageDisplay`](display_fns/) | Function: Renders images in cells. Default is `Quadrille.imageDisplay`                                |
 | [`functionDisplay`](display_fns/) | Function: Renders functions in cells, in both `P2D` and `WEBGL` (via a framebuffer in `WEBGL`). Default is `Quadrille.functionDisplay` |

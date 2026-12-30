@@ -1,6 +1,6 @@
 {
   "name": "p5.quadrille",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "A grid-based teaching and rendering library for p5.js.",
   "type": "module",
   "main": "dist/p5.quadrille.esm.js",
@@ -18,6 +18,7 @@
   "scripts": {
     "build": "rollup -c",
     "types": "tsc",
+    "test": "node --import ./test/p5-node.mjs --test test/*.test.mjs",
     "docs": "node tools/docs/index.js",
     "clean": "rm -rf site",
     "docs:globals": "node tools/docs/gen-p5-globals.js"
@@ -49,7 +50,7 @@
     "@types/estree": "^1.0.9",
     "comment-parser": "^1.4.9",
     "marked": "^18.1.1",
-    "p5": "2.3.2",
+    "p5": "2.4.0",
     "rollup": "^4.63.0",
     "typescript": "^7.0.2"
   }
