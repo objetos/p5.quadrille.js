@@ -569,7 +569,7 @@ const analysed = new WeakMap();
 function analyse(parsed, ctx) {
   if (analysed.has(parsed)) return analysed.get(parsed);
   const { declaration, pages } = ctx;
-  const pin = declaration.pins.p5 ?? { version: '2.3.2' };
+  const pin = declaration.pins.p5 ?? { version: '2.4.0' };
   const globals = p5Names(pin);
   const docletsByName = new Map(parsed.doclets.map((d) => [d.name, d]));
   const names = new Set(parsed.doclets.filter((d) => !d.ignore).map((d) => d.name));
