@@ -1,7 +1,7 @@
 /**
  * @file Adds `createQuadrille` and `drawQuadrille` functions to the p5 prototype.
  * @module p5.quadrille/addon
- * @version 3.6.1
+ * @version 3.6.2
  * @author JP Charalambos
  * @license GPL-3.0-only
  *
@@ -36,6 +36,12 @@ p5.registerAddon((p5, fn) => {
   /**
    * Draws the given Quadrille to the canvas or a p5.Graphics context.
    * Supports 2D and WEBGL modes, honoring origin conventions.
+   *
+   * On the main WEBGL canvas it also captures the placement snapshot that
+   * pick() and the mouseRow/mouseCol getters query, at the board frame — after
+   * the origin and x/y translations and before the cells. Offscreen p5.Graphics
+   * and active-framebuffer draws never touch that placement; a board shown
+   * through a texture calls Quadrille.place() at the board frame itself.
    *
    * Also accepts a raw 1D/2D JS array, wrapped on the fly as a live zero-copy
    * view. The view aliases the array. Exact contract and limitations vs a
@@ -147,6 +153,9 @@ p5.registerAddon((p5, fn) => {
     quadrille._mode === 'webgl' ? (origin === 'corner' && graphics.translate(-graphics.width / 2, -graphics.height / 2)) :
       (origin === 'center' && graphics.translate(graphics.width / 2, graphics.height / 2));
     graphics.translate(quadrille._x, quadrille._y);
+    if (graphics === this && this._renderer instanceof p5.RendererGL && this._renderer.activeFramebuffer() === null) {
+      quadrille._placement = Quadrille._placementOf(this._renderer, cellLength);
+    }
     // Hot path: an empty cell has NO display channel — no predicate matches null — so the
     // only mark it can ever leave is its tile. When no tile will be drawn, bail before the
     // push/translate/params/dispatch. Identity-guarded: a CUSTOM tileDisplay may legitimately

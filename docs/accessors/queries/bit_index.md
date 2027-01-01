@@ -1,6 +1,6 @@
 ---
 title: "bitIndex(row, col, littleEndian?)"
-weight: 8
+weight: 9
 symbol: bitIndex
 ---
 

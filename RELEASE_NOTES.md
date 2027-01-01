@@ -1,3 +1,43 @@
+A picking release: `pick()` and `place()` read the board plane on the main
+WEBGL canvas, `drawQuadrille` captures the placement automatically, and the
+mouse getters follow the same snapshot.
+
+## What's new
+
+### The library
+
+- **`pick(pixelX, pixelY)`** — main-canvas `WEBGL` board-plane query: returns
+  unclamped `{ row, col, distance }` or `null`. The pixel is a logical canvas
+  pixel in `mouseX`/`mouseY` space, independent of `pixelDensity`; guard
+  `row`/`col` with `isValid`. `distance` is the world-space eye distance, so
+  candidates for the same pixel order correctly in perspective and ortho.
+- **`place()`** — zero-argument capture of a fresh placement snapshot at the
+  board frame, returning `this`. It is the one-line bridge for a board displayed
+  through a framebuffer texture; outside the main WEBGL canvas (or with an
+  active framebuffer) it warns and leaves the previous placement unchanged.
+- **Automatic capture** — a main-canvas `WEBGL` `drawQuadrille` snapshots the
+  board-local model matrix, the view and projection matrices, the cell length
+  and the camera eye after the origin and x/y translations and before the
+  cells. Offscreen `p5.Graphics` and active-framebuffer draws never touch the
+  placement; `clone()` shares the record and a new capture replaces it.
+- **`mouseRow`/`mouseCol` in `WEBGL`** — the getters use the same board-plane
+  query and return `undefined` when `pick` would be `null`; `P2D` is unchanged.
+- **The snapshot is a copy** — live matrices and the live camera are never read
+  at query time. The inverse is computed lazily on the first query and cached;
+  a singular placement caches `null`.
+- **p5 2.4.0** — the peer floor is `^2.4.0`, verified on exactly 2.4.0: its
+  renderer matrices, `activeFramebuffer()` and `p5.Matrix.invert(a)` are the
+  contract picking is built on.
+- **Tests** — `npm test` runs `p5.Camera` matrices on a stub renderer, the pure
+  ray/plane seam with positive and negative cases, lazy memo, singular caching,
+  `clone()` sharing, and `p5.prototype.VERSION === '2.4.0'`; the browser
+  pick/place probe (`node tools/pick-probe.mjs`) covers the six groups on the
+  fresh bundle and local p5 2.4.0 with real pointer events.
+- `Quadrille.VERSION` reports 3.6.2. The npm package is published separately
+  (`npm publish` at this tag); the release workflow deploys the API site only.
+
+---
+
 A patch release: the sampler holds one graphics target instead of leaking one per
 cell, `clear()` now writes through a live view as documented, and the data layer
 ships a headless test suite.

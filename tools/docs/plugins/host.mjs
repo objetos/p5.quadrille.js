@@ -221,8 +221,10 @@ const terms = {
   'p5:torus':        { area: 'shapes', gloss: 'a 3D torus, WEBGL only' },
   'p5:push':         { area: 'shapes', gloss: 'saves the transform and style state; drawQuadrille does it around every cell' },
   'p5:pop':          { area: 'shapes', gloss: 'restores what push() saved' },
+  'p5:translate':    { area: 'shapes', gloss: 'shifts the origin for what is drawn after it; a quadrille’s x/y are a translate' },
   'p5:rotateX':      { area: 'shapes', gloss: 'rotates the geometry drawn after it about the x axis, WEBGL only' },
   'p5:rotateY':      { area: 'shapes', gloss: 'rotates the geometry drawn after it about the y axis, WEBGL only' },
+  'p5:plane':        { area: 'shapes', gloss: 'a flat WEBGL surface of the given width and height — the face a framebuffer texture is drawn on' },
 
   // ── p5.js: text ──────────────────────────────────────────────────────────
   'p5:text':         { area: 'text', gloss: 'draws a string with the current fill, size, font and alignment' },
@@ -234,6 +236,7 @@ const terms = {
   // ── p5.js: images, fonts, offscreen graphics ─────────────────────────────
   'p5:loadImage':    { area: 'media', gloss: 'loads an image asynchronously (await it); an image is a valid cell value' },
   'p5:createGraphics': { area: 'media', gloss: 'an offscreen p5.Graphics with its own canvas, which drawQuadrille can draw into' },
+  'p5:createFramebuffer': { area: 'media', gloss: 'an offscreen WEBGL framebuffer: draw into it with begin()/end(), show it with texture() or image()' },
   'p5:createVideo':  { area: 'media', gloss: 'loads a video element, drawn where an image would go' },
 
   // ── p5.js: input ─────────────────────────────────────────────────────────

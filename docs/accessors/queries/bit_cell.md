@@ -1,6 +1,6 @@
 ---
 title: "bitCell(bitIndex, littleEndian?)"
-weight: 9
+weight: 10
 symbol: bitCell
 ---
 

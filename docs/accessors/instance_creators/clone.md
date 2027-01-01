@@ -46,6 +46,10 @@ function keyPressed() {
 >
 > **Shallow means cell values are shared references.** Clicking mutates the shared `color1` instance in place — both quadrilles change together, since their cells point at the same object. Pressing a key instead [replace](../../../mutators/replace/replace_value1_value2/)s `color2` in the **twin only** with a fresh instance — the original keeps the old one. Same identity story as [fill(value)](../../../mutators/fill/fill_value/) and strict [search](../../queries/search/).
 
+> **Note**
+>
+> When the quadrille has a [placement snapshot](../../../accessors/queries/pick/) from its last main-canvas `WEBGL` draw, the clone shares that reference. A new capture on either quadrille replaces only its own field; it never mutates the shared record or its matrices.
+
 ## Syntax
 
 > `clone()`

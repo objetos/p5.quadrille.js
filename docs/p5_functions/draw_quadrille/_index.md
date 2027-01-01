@@ -8,6 +8,8 @@ The `drawQuadrille` function is used to render a quadrille onto the canvas or a 
 
 By default, `drawQuadrille(quadrille)` is sufficient for most cases where no custom display parameters are needed, as it uses the quadrille's default properties for rendering. For more advanced use cases, `drawQuadrille(quadrille, { options })` allows you to specify optional display parameters, such as [cellLength](cell_length/), [outline](outline/), [textColor](text_color/), and more, to customize the rendering behavior.
 
+On the main `WEBGL` canvas, each call also captures the **placement snapshot** that [pick](../../accessors/queries/pick/) and the [mouseRow](../../properties/read_only/mouse_row/)/[mouseCol](../../properties/read_only/mouse_col/) getters query — the board frame's model, view and projection matrices, the cell length and the camera eye. It is taken after the origin and x/y translations and before the cells, so local `(0, 0)` is the board's top-left for both origin modes. A [graphics](graphics/) target or an active framebuffer never touches it: a board shown through a framebuffer texture calls `place()` at its board frame.
+
 ## Configuration
 
 The `drawQuadrille` function simplifies customization by using its `{ options }` [object literal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Object_initializer) parameter, leveraging [JavaScript object destructuring](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Destructuring) to extract values directly. This approach makes function calls more readable, flexible, and maintainable, allowing you to configure only the parameters you need while relying on defaults for the rest.

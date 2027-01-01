@@ -50,6 +50,9 @@ const checks = [
   { path: 'docs/p5_functions/create_quadrille/create_quadrille_FEN/', sketch: true, video: true },
   { path: 'docs/algebra/merge/', sketch: true, footnotes: true },
   { path: 'docs/mutators/fill/', folder: true },
+  { path: 'docs/accessors/queries/pick/', sketch: true, editor: true, uses: true },
+  { path: 'docs/properties/read_only/mouse_row/', sketch: true, editor: true, uses: true },
+  { path: 'docs/properties/read_only/mouse_col/', sketch: true, editor: true, uses: true },
 ];
 
 // The transport is @nakednous/scholion/probe: one Chromium, one CDP session and

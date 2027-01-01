@@ -10,6 +10,7 @@ Returns the quadrille col to which the screen space `pixelX` coordinate belong.
 >
 > 1. `screenCol(pixelX, x, cellLength)` returns a value not constrain to lie in [0..[width](../../../properties/read_write/width/)].
 > 2. If the quadrille is currently being drawn use the [mouseCol](../../../properties/read_only/mouse_col/) property instead.
+> 3. These 2D divisions hold only under the default camera in `WEBGL`: for a board-plane query in a `WEBGL` sketch use [pick(pixelX, pixelY)](../pick/) and the [mouseRow](../../../properties/read_only/mouse_row/)/[mouseCol](../../../properties/read_only/mouse_col/) getters.
 
 ## Syntax
 
