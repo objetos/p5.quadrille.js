@@ -94,7 +94,7 @@ function update() {
 
 > **Note**
 >
-> A `graphics` target draws the quadrille under that graphics object's own renderer, so the draw never captures or clears the main canvas's [placement snapshot](../../../accessors/queries/pick/): [pick](../../../accessors/queries/pick/) and the [mouseRow](../../../properties/read_only/mouse_row/)/[mouseCol](../../../properties/read_only/mouse_col/) getters keep the last main-canvas placement. A board drawn into a `p5.Graphics` has no main-canvas placement, and picking in the graphics' own coordinates is unsupported; for a framebuffer texture shown on a face, call `place()` at the board frame.
+> A `graphics` target draws the quadrille under that graphics object's own renderer, so the draw never captures or clears the main canvas's [placement snapshot](../../../accessors/queries/pick/): [pick](../../../accessors/queries/pick/) and the [mouseRow](../../../properties/read_only/mouse_row/)/[mouseCol](../../../properties/read_only/mouse_col/) getters keep the last main-canvas placement. A board drawn into a `p5.Graphics` has no main-canvas placement, and picking in the graphics' own coordinates is unsupported; for a framebuffer texture shown on a face, call [recordPlacement()](../../../mutators/record_placement/) at the board frame.
 
 <!--
 The **`WEBGL` mode** in **`p5.js`** has a **higher carbon footprint** due to its reliance on **GPU acceleration**, which consumes more energy. For applications that do not require 3D rendering, consider using **`PGraphics`** with **`P2D` mode** as a more **energy-efficient** and **sustainable** alternative.

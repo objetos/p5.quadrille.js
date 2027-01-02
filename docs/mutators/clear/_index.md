@@ -1,6 +1,6 @@
 ---
 title: "clear(args)"
-weight: 9
+weight: 10
 symbol: clear
 ---
 

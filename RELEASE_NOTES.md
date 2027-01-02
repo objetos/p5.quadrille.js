@@ -1,3 +1,55 @@
+A placement and P2D release: `place()` becomes `recordPlacement()`, picking now
+works on transformed P2D boards as well as WEBGL, and the old untransformed 2D
+divisions leave the documented API.
+
+## What's changed
+
+### The library
+
+- **`recordPlacement()`** — the zero-argument capture introduced as `place()` in
+  3.6.2 is renamed. It records the current main-canvas placement for `pick()`,
+  `mouseRow` and `mouseCol`: in `WEBGL` the board-frame model, view and
+  projection matrices and the camera eye; in `P2D` the world-to-screen
+  transform. Both record the cell length. It draws nothing, touches no cell and
+  returns the quadrille. It is main-canvas only: a `WEBGL` active framebuffer,
+  or a renderer that is neither `P2D` nor `WEBGL`, warns and leaves the previous
+  placement unchanged.
+- **`place()` is removed.** No alias ships: `place()` was introduced in 3.6.2
+  and never had an API page of its own. Replace `board.place()` with
+  `board.recordPlacement()`.
+- **P2D picking** — a main-canvas `drawQuadrille` now captures the 2D
+  world-to-screen transform automatically, in both `P2D` and `WEBGL`, after the
+  origin and x/y translations and before the cells. `pick()`, `mouseRow` and
+  `mouseCol` invert it, so a 2D sketch can pre-transform the board with
+  `translate()`, `rotate()`, `scale()` or `applyMatrix()` and still pick cells.
+  A `p5.Graphics` target or an active framebuffer never touches the placement; a
+  sketch-owned frame calls `recordPlacement()` at the board frame.
+- **`pick(pixelX, pixelY)`** — main-canvas `P2D` and `WEBGL` query. Returns
+  `{ row, col, valid, distance? }` or `undefined`. `row`/`col` stay unclamped so
+  a caller can place another quadrille relative to the queried one; `valid` is
+  `isValid(row, col)`. `distance` is `WEBGL` only (world-space eye distance). The
+  query returns `undefined` on a missing placement, a mismatched renderer, a
+  singular inverse, or an invalid `WEBGL` ray.
+- **`mouseRow` / `mouseCol`** — use the same placement query in both renderers;
+  they return `undefined` when `pick()` would.
+- **`screenRow()` / `screenCol()`** — kept only for backward compatibility and
+  hidden from the documented API; their untransformed arithmetic is unchanged.
+  They are marked `@deprecated` and `@ignore`: the generated types carry the
+  deprecation, while the API site hides them. `mouseRow`/`mouseCol` no longer
+  use them.
+- **Docs** — `recordPlacement()` is a Mutators page, after `maze()` and before
+  `rand()`. `pick()` gains a P2D example and the framebuffer-face example moves
+  to `recordPlacement()`. The `screenRow`/`screenCol` pages are removed and
+  redirect to `pick()`.
+- **Gates** — headless tests and the browser pick probe cover P2D transforms,
+  density, origins, singular placements and the legacy helpers; the browser probe
+  also checks that `place` is gone from both prototypes.
+
+`Quadrille.VERSION` reports 3.6.3. The npm package is published separately
+(`npm publish` at this tag); the release workflow deploys the API site only.
+
+---
+
 A picking release: `pick()` and `place()` read the board plane on the main
 WEBGL canvas, `drawQuadrille` captures the placement automatically, and the
 mouse getters follow the same snapshot.

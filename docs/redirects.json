@@ -7,6 +7,8 @@
     "accessors/read": "accessors/cell_contents/read",
     "accessors/ring": "accessors/instance_creators/ring",
     "accessors/search": "accessors/queries/search",
+    "accessors/queries/screen_col": "accessors/queries/pick",
+    "accessors/queries/screen_row": "accessors/queries/pick",
     "algebra/neg": "algebra/not",
     "api/iterators/visit": "iterators",
     "classes": null,

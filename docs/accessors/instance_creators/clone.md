@@ -48,7 +48,7 @@ function keyPressed() {
 
 > **Note**
 >
-> When the quadrille has a [placement snapshot](../../../accessors/queries/pick/) from its last main-canvas `WEBGL` draw, the clone shares that reference. A new capture on either quadrille replaces only its own field; it never mutates the shared record or its matrices.
+> When the quadrille has a [placement snapshot](../../../accessors/queries/pick/) from its last main-canvas draw in `P2D` or `WEBGL`, the clone shares that reference. A new draw or [recordPlacement()](../../../mutators/record_placement/) call on either quadrille replaces only its own field; it never mutates the shared record or its matrices.
 
 ## Syntax
 

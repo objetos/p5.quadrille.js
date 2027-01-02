@@ -45,6 +45,7 @@ const base = (process.argv[2] ?? 'http://127.0.0.1:8000/').replace(/\/$/, '');
 const checks = [
   { path: 'docs/properties/read_write/width/', sketch: true, editor: true },
   { path: 'docs/mutators/rand/rand_times/', sketch: true, domText: true, uses: true },
+  { path: 'docs/mutators/record_placement/', sketch: true, editor: true, uses: true },
   { path: 'docs/reference/host/', terms: 60 },
   { path: 'docs/reference/quadrille_surface/', terms: 40 },
   { path: 'docs/p5_functions/create_quadrille/create_quadrille_FEN/', sketch: true, video: true },
@@ -258,7 +259,7 @@ for (const check of checks) {
 
   // The search: only from a nested page, where a missing prefix shows.
   if (check.path.includes('/width/')) {
-    for (const [query, expected] of [['sort', 'docs/visual_algorithms/sort/'], ['ring', 'docs/accessors/instance_creators/ring/'], ['reach', 'docs/accessors/queries/reach/']]) {
+    for (const [query, expected] of [['sort', 'docs/visual_algorithms/sort/'], ['ring', 'docs/accessors/instance_creators/ring/'], ['reach', 'docs/accessors/queries/reach/'], ['recordPlacement', 'docs/mutators/record_placement/']]) {
       await evaluate(`(() => { const f = document.querySelector('.sidebar .search');
         f.focus(); f.value = ${JSON.stringify(query)};
         f.dispatchEvent(new Event('input', { bubbles: true })); })()`);

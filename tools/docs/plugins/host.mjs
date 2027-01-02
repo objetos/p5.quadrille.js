@@ -222,6 +222,7 @@ const terms = {
   'p5:push':         { area: 'shapes', gloss: 'saves the transform and style state; drawQuadrille does it around every cell' },
   'p5:pop':          { area: 'shapes', gloss: 'restores what push() saved' },
   'p5:translate':    { area: 'shapes', gloss: 'shifts the origin for what is drawn after it; a quadrille’s x/y are a translate' },
+  'p5:rotate':       { area: 'shapes', gloss: 'rotates the drawing after it about the origin — a 2D transform that picking follows' },
   'p5:rotateX':      { area: 'shapes', gloss: 'rotates the geometry drawn after it about the x axis, WEBGL only' },
   'p5:rotateY':      { area: 'shapes', gloss: 'rotates the geometry drawn after it about the y axis, WEBGL only' },
   'p5:plane':        { area: 'shapes', gloss: 'a flat WEBGL surface of the given width and height — the face a framebuffer texture is drawn on' },

@@ -1,6 +1,6 @@
 ---
 title: "swap(args)"
-weight: 7
+weight: 8
 symbol: swap
 ---
 

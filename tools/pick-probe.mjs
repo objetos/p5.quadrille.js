@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * @file The library browser pick/place probe — `node tools/pick-probe.mjs`.
+ * @file The library browser pick/recordPlacement probe — `node tools/pick-probe.mjs`.
  * @module tools/pick-probe
  * @license GPL-3.0-only
  *
- * The library's one browser gate for 3.6.2: fresh `dist/p5.quadrille.js`
+ * The library's one browser gate for 3.6.3: fresh `dist/p5.quadrille.js`
  * against the local p5 2.4.0, served with `charset=utf-8`, driven with real
- * pointer events. It checks the six groups the picking spec names:
+ * pointer events. It checks the groups the picking spec names:
  *
  *   1. auto-capture under a moved camera, rotation and both origins;
  *   2. the snapshot surviving a camera change and a push/pop;
  *   3. `pixelDensity(2)` with the logical-size precondition;
- *   4. FBO and p5.Graphics capture exclusion, `place()` warn/no-op, and
+ *   4. FBO and p5.Graphics capture exclusion, `recordPlacement()` warn/no-op, and
  *      cellLength isolation;
- *   5. an FBO-textured face with `place()`, `isValid` and min `distance`;
- *   6. the mouse getters, clone, P2D, the two-function p5 namespace, the
- *      version stamps and the UTF-8 chess symbols.
+ *   5. an FBO-textured face with `recordPlacement()`, `isValid` and min `distance`;
+ *   6. the mouse getters, clone, the two-function p5 namespace, the version
+ *      stamps and the UTF-8 chess symbols;
+ *   7. P2D auto-capture under translate/rotate/scale and both origins, with
+ *      the `valid` field, unclamped indices, `undefined` failures, a real
+ *      pointer, pixelDensity(2), a p5.Graphics draw and recordPlacement().
  *
  * Run `npm run build` first. The transport is the shared one under
  * `tools/docs/node_modules/@nakednous/scholion` — Chromium headless, one CDP
@@ -64,8 +67,9 @@ window.__boardState = () => {
   const b = window.__board;
   const pl = b._placement;
   return pl ? {
+    kind: pl.kind,
     cell: pl.cellLength,
-    eye: [pl.ex, pl.ey, pl.ez],
+    eye: pl.kind === 'webgl' ? [pl.ex, pl.ey, pl.ez] : null,
     inv: pl.inv === undefined ? 'lazy' : pl.inv === null ? 'null' : 'matrix',
     placement: true
   } : { placement: false };
@@ -229,7 +233,7 @@ function draw() {
 }
 
 function exclusionPage() {
-  return page('pick capture exclusion', `
+  return page('pick record placement exclusion', `
 Quadrille.cellLength = 40;
 const CELL = 40;
 let board, pg, fbo;
@@ -279,8 +283,8 @@ function draw() {
     active: p5.instance._renderer.activeFramebuffer() !== null
   };
   const before = window.__warnings.length;
-  const returnedThis = board.place() === board;
-  window.__fboPlace = {
+  const returnedThis = board.recordPlacement() === board;
+  window.__fboRecord = {
     same: board._placement === placed,
     returnedThis,
     warns: window.__warnings.slice(before)
@@ -292,8 +296,8 @@ function draw() {
     pick: board.pick(pixel.x, pixel.y)
   };
 
-  // after the FBO draw the live _cellLength is 30: place() captures that
-  board.place();
+  // after the FBO draw the live _cellLength is 30: recordPlacement() captures that
+  board.recordPlacement();
   window.__recapture = {
     changed: board._placement !== placed,
     cell: board._placement.cellLength
@@ -326,7 +330,7 @@ function draw() {
   background('#132');
   drawQuadrille(board, { origin: CORNER, cellLength: CELL });
   fbo.end();
-  window.__beforePlace = {
+  window.__beforeRecord = {
     placement: board._placement,
     pick: board.pick(100, 100),
     row: board.mouseRow,
@@ -343,7 +347,7 @@ function draw() {
     texture(fbo);
     push();
     translate(-SIDE / 2, -SIDE / 2);
-    q.place();
+    q.recordPlacement();
     const v = worldToScreen((2 + 0.5) * CELL, (1 + 0.5) * CELL, 0);
     const out = worldToScreen(-20, -20, 0);
     q.__pixel = { x: v.x, y: v.y };
@@ -387,32 +391,153 @@ function draw() {
 function p2dPage() {
   return page('pick P2D', `
 Quadrille.cellLength = 40;
+const CELL = 40;
+let board, centered, other, pg;
+
+function setup() {
+  createCanvas(480, 480);
+  pixelDensity(1);
+  board = createQuadrille(4, 4);
+  centered = createQuadrille(4, 4);
+  other = createQuadrille(4, 4);
+  pg = createGraphics(4 * CELL, 4 * CELL);
+  window.__board = board;
+  noLoop();
+}
+
+function draw() {
+  window.__before = {
+    placement: board._placement,
+    pick: board.pick(100, 100),
+    row: board.mouseRow,
+    col: board.mouseCol,
+    graphicsPlacement: other._placement,
+    graphicsPick: (() => {
+      drawQuadrille(other, { graphics: pg, cellLength: 20 });
+      return other.pick(100, 100);
+    })()
+  };
+  background('#0b1021');
+  push();
+  translate(240, 240);
+  rotate(-0.24);
+  scale(0.9);
+  translate(-2 * CELL, -2 * CELL);
+  drawQuadrille(board, { origin: CORNER, cellLength: CELL });
+  const pixels = [];
+  for (let row = 0; row < board.height; row++) {
+    for (let col = 0; col < board.width; col++) {
+      const v = worldToScreen(new p5.Vector((col + 0.5) * CELL, (row + 0.5) * CELL, 0));
+      pixels.push({ row, col, x: v.x, y: v.y });
+    }
+  }
+  const out = worldToScreen(new p5.Vector(4.5 * CELL, 0.5 * CELL, 0));
+  window.__main = {
+    kind: board._placement?.kind,
+    pixels,
+    out: { x: out.x, y: out.y },
+    hit: board.pick(pixels[5].x, pixels[5].y),
+    outHit: board.pick(out.x, out.y)
+  };
+  pop();
+  drawQuadrille(centered, { origin: CENTER, cellLength: CELL });
+  push();
+  translate(width / 2, height / 2);
+  const c = worldToScreen(new p5.Vector((2 + 0.5) * CELL, (3 + 0.5) * CELL, 0));
+  pop();
+  window.__centered = { kind: centered._placement?.kind, hit: centered.pick(c.x, c.y) };
+  const kept = board._placement;
+  drawQuadrille(board, { graphics: pg, cellLength: 20, origin: CORNER });
+  window.__graphics = {
+    same: board._placement === kept,
+    cell: board._placement.cellLength,
+    pick: board.pick(pixels[5].x, pixels[5].y)
+  };
+  window.__frame = (window.__frame ?? 0) + 1;
+}`);
+}
+
+function p2dDensityPage() {
+  return page('pick P2D pixelDensity(2)', `
+Quadrille.cellLength = 40;
 let board;
 
 function setup() {
-  createCanvas(400, 300);
-  pixelDensity(1);
-  board = createQuadrille(4, 3);
+  createCanvas(400, 400);
+  pixelDensity(2);
+  board = createQuadrille(4, 4);
   window.__board = board;
   noLoop();
 }
 
 function draw() {
   background('#0b1021');
+  push();
+  translate(200, 200);
+  translate(-80, -80);
   drawQuadrille(board, { origin: CORNER, cellLength: 40 });
+  const pixels = [];
+  for (let row = 0; row < board.height; row++) {
+    for (let col = 0; col < board.width; col++) {
+      const v = worldToScreen(new p5.Vector((col + 0.5) * 40, (row + 0.5) * 40, 0));
+      pixels.push({ row, col, x: v.x, y: v.y });
+    }
+  }
+  const canvas = document.querySelector('canvas');
+  window.__pixels = pixels;
+  window.__screen = {
+    density: pixelDensity(),
+    w: width,
+    h: height,
+    buffer: [canvas.width, canvas.height],
+    css: [canvas.clientWidth, canvas.clientHeight]
+  };
+  window.__state = window.__boardState();
+  pop();
+  window.__frame = (window.__frame ?? 0) + 1;
+}`);
+}
+
+function p2dRecordPage() {
+  return page('pick P2D recordPlacement', `
+Quadrille.cellLength = 40;
+let board;
+
+function setup() {
+  createCanvas(480, 480);
+  pixelDensity(1);
+  board = createQuadrille(4, 4);
+  window.__board = board;
+  noLoop();
+}
+
+function draw() {
+  background('#0b1021');
+  push();
+  translate(40, 40);
+  drawQuadrille(board, { origin: CORNER, cellLength: 40 });
+  window.__auto = board.pick(100, 100);
+  pop();
   const warnings = window.__warnings.length;
-  const returnedThis = board.place() === board;
-  window.__p2d = {
-    placement: board._placement,
-    pick: board.pick(100, 60),
+  push();
+  translate(200, 200);
+  rotate(-0.3);
+  translate(-80, -80);
+  const returnedThis = board.recordPlacement() === board;
+  const pixels = [];
+  for (let row = 0; row < board.height; row++) {
+    for (let col = 0; col < board.width; col++) {
+      const v = worldToScreen(new p5.Vector((col + 0.5) * 40, (row + 0.5) * 40, 0));
+      pixels.push({ row, col, x: v.x, y: v.y });
+    }
+  }
+  window.__manual = {
+    kind: board._placement?.kind,
     returnedThis,
     warns: window.__warnings.slice(warnings),
-    row: board.mouseRow,
-    col: board.mouseCol,
-    srow: board.screenRow(mouseY),
-    scol: board.screenCol(mouseX),
-    pickGetters: [typeof board.mouseRow, typeof board.mouseCol]
+    hit: board.pick(pixels[5].x, pixels[5].y)
   };
+  pop();
   window.__frame = (window.__frame ?? 0) + 1;
 }`);
 }
@@ -426,7 +551,9 @@ const routes = new Map([
   ['/density', densityPage()],
   ['/exclusion', exclusionPage()],
   ['/face', facePage()],
-  ['/p2d', p2dPage()]
+  ['/p2d', p2dPage()],
+  ['/p2d/density', p2dDensityPage()],
+  ['/p2d/record', p2dRecordPage()]
 ]);
 
 const server = createServer((req, res) => {
@@ -476,7 +603,7 @@ async function open(path, name) {
   await browser.navigate(`${base}${path}`);
   await browser.waitFor('window.__frame >= 1', `${name} first frame`);
   await sleep(80);
-  const versions = await browser.evaluate('({ addon: window.__addon, versions: window.__versions, glyph: Quadrille.chessSymbols.get("K"), protoPick: typeof p5.prototype.pick, protoPlace: typeof p5.prototype.place, ownPick: typeof Quadrille.prototype.pick, ownPlace: typeof Quadrille.prototype.place })');
+  const versions = await browser.evaluate('({ addon: window.__addon, versions: window.__versions, glyph: Quadrille.chessSymbols.get("K"), protoPick: typeof p5.prototype.pick, protoRecord: typeof p5.prototype.recordPlacement, ownPick: typeof Quadrille.prototype.pick, ownRecord: typeof Quadrille.prototype.recordPlacement, protoPlace: typeof p5.prototype.place, ownPlace: typeof Quadrille.prototype.place })');
   return versions;
 }
 
@@ -492,11 +619,12 @@ try {
     const v = await open(`/auto/${origin}`, `auto ${origin}`);
     check(`auto-capture (${origin}): the p5 namespace gains exactly the two addon functions`,
       JSON.stringify(v.addon) === JSON.stringify(['createQuadrille', 'drawQuadrille']) &&
-      v.protoPick === 'undefined' && v.protoPlace === 'undefined' &&
-      v.ownPick === 'function' && v.ownPlace === 'function',
+      v.protoPick === 'undefined' && v.protoRecord === 'undefined' &&
+      v.ownPick === 'function' && v.ownRecord === 'function' &&
+      v.protoPlace === 'undefined' && v.ownPlace === 'undefined',
       `added ${v.addon.join(', ')}`);
-    check(`auto-capture (${origin}): p5 2.4.0, Quadrille 3.6.2, UTF-8 chess symbols`,
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2' && v.glyph === '♔',
+    check(`auto-capture (${origin}): p5 2.4.0, Quadrille 3.6.3, UTF-8 chess symbols`,
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3' && v.glyph === '♔',
       `p5 ${v.versions.p5}, Quadrille ${v.versions.q}`);
 
     const state = await browser.evaluate('window.__state');
@@ -507,10 +635,10 @@ try {
     const rows = await browser.evaluate(`window.__pixels.map(({ row, col, x, y }) => {
       const b = window.__board;
       const hit = b.pick(x, y);
-      return { row, col, x, y, hit: hit && { row: hit.row, col: hit.col, d: hit.distance, valid: b.isValid(hit.row, hit.col) } };
+      return { row, col, x, y, hit: hit && { row: hit.row, col: hit.col, d: hit.distance, valid: hit.valid, isValid: b.isValid(hit.row, hit.col) } };
     })`);
-    const bad = rows.filter((r) => !r.hit || r.hit.row !== r.row || r.hit.col !== r.col || !r.hit.valid || !Number.isFinite(r.hit.d));
-    check(`auto-capture (${origin}): every forward-projected cell center picks its own cell, isValid, finite distance`,
+    const bad = rows.filter((r) => !r.hit || r.hit.row !== r.row || r.hit.col !== r.col || !r.hit.valid || r.hit.valid !== r.hit.isValid || !Number.isFinite(r.hit.d));
+    check(`auto-capture (${origin}): every forward-projected cell center picks its own cell, valid matches isValid, finite distance`,
       bad.length === 0, `${rows.length - bad.length}/${rows.length} cells${bad.length ? `; first bad ${JSON.stringify(bad[0])}` : ''}`);
 
     const target = rows.find((r) => r.row === 2 && r.col === 1) ?? rows[0];
@@ -547,8 +675,8 @@ try {
   // ── 2 · snapshot after camera change and push/pop ─────────────────────────
   {
     const v = await open('/snapshot', 'snapshot');
-    check('snapshot: p5 2.4.0 and Quadrille 3.6.2',
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2');
+    check('snapshot: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
     const phase0 = await browser.evaluate(`({
       afterPop: window.__afterPop,
       afterCamera: window.__afterCamera,
@@ -596,8 +724,8 @@ try {
   // ── 3 · pixelDensity(2) ───────────────────────────────────────────────────
   {
     const v = await open('/density', 'density');
-    check('pixelDensity: p5 2.4.0 and Quadrille 3.6.2',
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2');
+    check('pixelDensity: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
     const screen = await browser.evaluate('window.__screen');
     check('pixelDensity(2): the canvas is 400×400 logical and 800×800 backing',
       screen.density === 2 && screen.w === 400 && screen.h === 400 &&
@@ -627,11 +755,11 @@ try {
     consoleErrors.length = 0;
   }
 
-  // ── 4 · FBO and p5.Graphics exclusion, place() warn/no-op, cellLength ─────
+  // ── 4 · FBO and p5.Graphics exclusion, recordPlacement() warn/no-op, cellLength ─────
   {
     const v = await open('/exclusion', 'exclusion');
-    check('exclusion: p5 2.4.0 and Quadrille 3.6.2',
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2');
+    check('exclusion: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
     const main = await browser.evaluate('window.__main');
     check('exclusion: the main draw captures a 40-pixel placement',
       main.cell === 40 && sameCell(main.pick, 2, 1), `cell ${main.cell}, pick ${cellOf(main.pick)}`);
@@ -643,17 +771,17 @@ try {
     check('exclusion: an active-FBO draw touches neither the placement nor its cellLength',
       fbo.same === true && fbo.cell === 40 && fbo.live === 30 && fbo.active === true,
       `record ${fbo.cell}, live _cellLength ${fbo.live}`);
-    const fboPlace = await browser.evaluate('window.__fboPlace');
-    check('exclusion: place() with an active framebuffer warns, returns this and keeps the placement',
-      fboPlace.same === true && fboPlace.returnedThis === true &&
-      fboPlace.warns.length === 1 && /place\(\) skipped/.test(fboPlace.warns[0]),
-      fboPlace.warns[0] ?? 'no warning');
+    const fboRecord = await browser.evaluate('window.__fboRecord');
+    check('exclusion: recordPlacement() with an active framebuffer warns, returns this and keeps the placement',
+      fboRecord.same === true && fboRecord.returnedThis === true &&
+      fboRecord.warns.length === 1 && /recordPlacement\(\) skipped/.test(fboRecord.warns[0]),
+      fboRecord.warns[0] ?? 'no warning');
     const afterFbo = await browser.evaluate('window.__afterFbo');
     check('exclusion: after the framebuffer ends the main placement still picks',
       afterFbo.same === true && afterFbo.active === null && sameCell(afterFbo.pick, 2, 1),
       `pick ${cellOf(afterFbo.pick)}`);
     const recapture = await browser.evaluate('window.__recapture');
-    check('exclusion: an explicit place() afterwards captures the live 30-pixel cellLength',
+    check('exclusion: an explicit recordPlacement() afterwards captures the live 30-pixel cellLength',
       recapture.changed === true && recapture.cell === 30,
       `record cell ${recapture.cell}`);
     drainErrors();
@@ -661,23 +789,23 @@ try {
     consoleErrors.length = 0;
   }
 
-  // ── 5 · FBO face place(), isValid, min distance ───────────────────────────
+  // ── 5 · FBO face recordPlacement(), isValid, min distance ───────────────────────────
   {
     const v = await open('/face', 'face');
-    check('face: p5 2.4.0 and Quadrille 3.6.2',
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2');
-    const before = await browser.evaluate('window.__beforePlace');
-    check('face: an FBO-only draw leaves no placement, so pick is null and getters are undefined',
-      before.placement === null && before.pick === null && before.row === undefined && before.col === undefined,
+    check('face: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
+    const before = await browser.evaluate('window.__beforeRecord');
+    check('face: an FBO-only draw leaves no placement, so pick is undefined and getters are undefined',
+      before.placement === null && before.pick === undefined && before.row === undefined && before.col === undefined,
       `placement ${before.placement}, pick ${before.pick}, row ${before.row}`);
     const face = await browser.evaluate('window.__face');
-    check('face: place() at the face frame maps forward-projected cell centers on both faces',
+    check('face: recordPlacement() at the face frame maps forward-projected cell centers on both faces',
       sameCell(face.nearSelf, 1, 2) && sameCell(face.farSelf, 1, 2) &&
       sameCell(face.nearAtNear, 1, 2) &&
       face.nearCell === 40 && face.farCell === 40 && face.separate === true,
       `near ${cellOf(face.nearSelf)}, far ${cellOf(face.farSelf)}`);
-    check('face: isValid guards the unclamped off-board hit',
-      face.outHit !== null && face.outValid === false && face.outHit.row < 0 && face.outHit.col < 0,
+    check('face: valid marks the unclamped off-board hit',
+      face.outHit !== undefined && face.outValid === false && face.outHit.valid === false && face.outHit.row < 0 && face.outHit.col < 0,
       `pick (${face.outHit?.row}, ${face.outHit?.col})`);
     check('face: both faces pick the row at the same pixel and the nearer face has the smaller distance',
       face.nearAtNear && face.farAtNear &&
@@ -706,25 +834,105 @@ try {
     consoleErrors.length = 0;
   }
 
-  // ── 6 · P2D ───────────────────────────────────────────────────────────────
+  // ── 6 · P2D auto-capture, transforms, valid and undefined ─────────────────
   {
     const v = await open('/p2d', 'p2d');
-    check('P2D: p5 2.4.0 and Quadrille 3.6.2',
-      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.2');
-    const p2d = await browser.evaluate('window.__p2d');
-    check('P2D: pick is null, place() warns and no-ops, mouseRow/mouseCol stay the 2D division',
-      p2d.placement === null && p2d.pick === null && p2d.returnedThis === true &&
-      p2d.warns.length === 1 && /place\(\) skipped/.test(p2d.warns[0]) &&
-      p2d.row === p2d.srow && p2d.col === p2d.scol &&
-      JSON.stringify(p2d.pickGetters) === JSON.stringify(['number', 'number']),
-      `warn "${p2d.warns[0] ?? ''}"`);
-    await pointerAt(100, 60);
-    const mouse = await browser.evaluate('({ mx: mouseX, my: mouseY, row: window.__board.mouseRow, col: window.__board.mouseCol, srow: window.__board.screenRow(mouseY), scol: window.__board.screenCol(mouseX) })');
-    check('P2D: a real pointer event still gives screenRow/screenCol indices',
-      mouse.row === 1 && mouse.col === 2 && mouse.row === mouse.srow && mouse.col === mouse.scol,
+    check('P2D: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
+    const before = await browser.evaluate('window.__before');
+    check('P2D: before the main draw pick and getters are undefined; a graphics draw leaves no placement',
+      before.placement === null && before.pick === undefined && before.row === undefined && before.col === undefined &&
+      before.graphicsPlacement === null && before.graphicsPick === undefined,
+      `placement ${before.placement}, pick ${before.pick}`);
+    const main = await browser.evaluate('window.__main');
+    check('P2D: the main draw captures a p2d placement', main.kind === 'p2d', `kind ${main.kind}`);
+    const rows = await browser.evaluate(`window.__main.pixels.map(({ row, col, x, y }) => {
+      const b = window.__board;
+      const hit = b.pick(x, y);
+      return { row, col, hit: hit && { row: hit.row, col: hit.col, valid: hit.valid, hasDistance: 'distance' in hit } };
+    })`);
+    const bad = rows.filter((r) => !r.hit || r.hit.row !== r.row || r.hit.col !== r.col || r.hit.valid !== true || r.hit.hasDistance);
+    check('P2D: every forward-projected cell center picks its own cell, valid true, no distance',
+      bad.length === 0, `${rows.length - bad.length}/${rows.length} cells${bad.length ? `; first bad ${JSON.stringify(bad[0])}` : ''}`);
+    check('P2D: an off-board pixel stays unclamped and reports valid false',
+      main.outHit && main.outHit.row === 0 && main.outHit.col === 4 && main.outHit.valid === false &&
+      !('distance' in main.outHit),
+      `pick ${main.outHit ? `${main.outHit.row}, ${main.outHit.col}, valid ${main.outHit.valid}` : 'undefined'}`);
+    const centered = await browser.evaluate('window.__centered');
+    check('P2D: origin CENTER captures the board frame',
+      centered.kind === 'p2d' && sameCell(centered.hit, 3, 2) && centered.hit.valid === true,
+      `hit ${cellOf(centered.hit)}`);
+    const graphics = await browser.evaluate('window.__graphics');
+    check('P2D: a p5.Graphics draw leaves the main placement and its cellLength alone',
+      graphics.same === true && graphics.cell === 40 && sameCell(graphics.pick, 1, 1),
+      `cell ${graphics.cell}, pick ${cellOf(graphics.pick)}`);
+    const target = main.pixels.find((p) => p.row === 1 && p.col === 2);
+    await pointerAt(target.x, target.y);
+    const mouse = await browser.evaluate(`(() => {
+      const b = window.__board;
+      return { mx: mouseX, my: mouseY, row: b.mouseRow, col: b.mouseCol, hit: b.pick(mouseX, mouseY) };
+    })()`);
+    check('P2D: a real pointer event reaches mouseRow/mouseCol and pick through the transform',
+      near(mouse.mx, target.x, 1.01) && near(mouse.my, target.y, 1.01) &&
+      mouse.row === target.row && mouse.col === target.col && sameCell(mouse.hit, target.row, target.col) &&
+      mouse.hit.valid === true,
       `mouse (${mouse.mx}, ${mouse.my}) → ${mouse.row}, ${mouse.col}`);
     drainErrors();
     check('P2D: no console errors', consoleErrors.length === 0, consoleErrors[0] ?? '');
+    consoleErrors.length = 0;
+  }
+
+  // ── 7 · P2D pixelDensity(2) ───────────────────────────────────────────────
+  {
+    const v = await open('/p2d/density', 'p2d density');
+    check('P2D pixelDensity: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
+    const screen = await browser.evaluate('window.__screen');
+    check('P2D pixelDensity(2): the canvas is 400×400 logical and 800×800 backing',
+      screen.density === 2 && screen.w === 400 && screen.h === 400 &&
+      screen.buffer[0] === 800 && screen.buffer[1] === 800 &&
+      screen.css[0] === 400 && screen.css[1] === 400,
+      `${screen.buffer.join('×')} backing, ${screen.css.join('×')} CSS`);
+    const state = await browser.evaluate('window.__state');
+    check('P2D pixelDensity(2): placement carries a p2d kind and 40-pixel cells',
+      state.kind === 'p2d' && state.cell === 40, `kind ${state.kind}, cell ${state.cell}`);
+    const rows = await browser.evaluate(`window.__pixels.map(({ row, col, x, y }) => {
+      const b = window.__board;
+      const hit = b.pick(x, y);
+      return { row, col, x, y, hit: hit && { row: hit.row, col: hit.col, valid: hit.valid } };
+    })`);
+    const bad = rows.filter((r) => !r.hit || r.hit.row !== r.row || r.hit.col !== r.col || r.hit.valid !== true);
+    check('P2D pixelDensity(2): pick uses the logical canvas pixels, not the drawing buffer',
+      bad.length === 0, `${rows.length - bad.length}/${rows.length} cells`);
+    const target = rows.find((r) => r.row === 1 && r.col === 2);
+    await pointerAt(target.x, target.y);
+    const mouse = await browser.evaluate(`(() => {
+      const b = window.__board;
+      return { mx: mouseX, my: mouseY, row: b.mouseRow, col: b.mouseCol, hit: b.pick(mouseX, mouseY) };
+    })()`);
+    check('P2D pixelDensity(2): a real pointer stays in logical mouse pixels',
+      near(mouse.mx, target.x, 1.01) && near(mouse.my, target.y, 1.01) &&
+      mouse.row === target.row && mouse.col === target.col && sameCell(mouse.hit, target.row, target.col),
+      `mouse (${mouse.mx}, ${mouse.my}) → ${mouse.row}, ${mouse.col}`);
+    drainErrors();
+    check('P2D pixelDensity: no console errors', consoleErrors.length === 0, consoleErrors[0] ?? '');
+    consoleErrors.length = 0;
+  }
+
+  // ── 8 · P2D recordPlacement() in a sketch-owned frame ──────────────────────
+  {
+    const v = await open('/p2d/record', 'p2d record');
+    check('P2D recordPlacement: p5 2.4.0 and Quadrille 3.6.3',
+      v.versions.p5 === '2.4.0' && v.versions.q === '3.6.3');
+    const auto = await browser.evaluate('window.__auto');
+    const manual = await browser.evaluate('window.__manual');
+    check('P2D recordPlacement: auto-capture then an explicit recapture in a sketch-owned frame',
+      auto && auto.row === 1 && auto.col === 1 && auto.valid === true &&
+      manual.kind === 'p2d' && manual.returnedThis === true && manual.warns.length === 0 &&
+      manual.hit && manual.hit.row === 1 && manual.hit.col === 1 && manual.hit.valid === true,
+      `auto ${cellOf(auto)}, manual ${cellOf(manual.hit)}, warnings ${manual.warns.length}`);
+    drainErrors();
+    check('P2D recordPlacement: no console errors', consoleErrors.length === 0, consoleErrors[0] ?? '');
     consoleErrors.length = 0;
   }
 } finally {

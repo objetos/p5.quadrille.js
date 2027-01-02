@@ -1,7 +1,7 @@
 /**
  * @file Defines the Quadrille class — the core data structure of the p5.quadrille.js library.
  * @module p5.quadrille/quadrille
- * @version 3.6.2
+ * @version 3.6.3
  * @author JP Charalambos
  * @license GPL-3.0-only
  *
@@ -19,14 +19,13 @@ import p5 from 'p5';
 // i. isPolyomino()
 // ii. perlin / simplex noise
 // iii. sort() using 'webgl' mode, requires using fbos to speed up sample() (which currently only supports 'p2d' renderer)
-// v. Decide mouseCornerX, mouseCornerY, screenCornerX() and screenCornerY()
 class Quadrille {
   /**
    * Library version identifier.
    * @type {string}
    * @group p5_functions
    */
-  static VERSION = '3.6.2';
+  static VERSION = '3.6.3';
 
   // CLASSIFIER
 
@@ -1063,33 +1062,35 @@ class Quadrille {
 
   /**
    * Gets the row index under the mouse.
-   * In WEBGL the row comes from the same board-plane query as pick(), against
-   * the placement snapshot and the current mouse; it is `undefined` when that
-   * query would be `null`. In P2D it is the screenRow() division.
+   * P2D and WEBGL both use the same board-plane query as pick(), against the
+   * placement snapshot and the current mouse; it is `undefined` when that query
+   * would be `undefined`. The index is unclamped.
    * @returns {number|undefined}
    * @group properties
    * @page properties/read_only/mouse_row
    */
   get mouseRow() {
-    if (!(this._p._renderer instanceof p5.RendererGL)) return this.screenRow(this._p.mouseY);
     const pl = this._placement;
-    const hit = pl && this.constructor._ray(pl, this._p.mouseX, this._p.mouseY, this._p.width, this._p.height);
+    const kind = this.constructor._placementKind(this._p?._renderer);
+    if (pl === null || kind === null || pl.kind !== kind) return undefined;
+    const hit = this.constructor._query(pl, this._p.mouseX, this._p.mouseY, this._p.width, this._p.height);
     return hit ? hit.row : undefined;
   }
 
   /**
    * Gets the column index under the mouse.
-   * In WEBGL the column comes from the same board-plane query as pick(), against
-   * the placement snapshot and the current mouse; it is `undefined` when that
-   * query would be `null`. In P2D it is the screenCol() division.
+   * P2D and WEBGL both use the same board-plane query as pick(), against the
+   * placement snapshot and the current mouse; it is `undefined` when that query
+   * would be `undefined`. The index is unclamped.
    * @returns {number|undefined}
    * @group properties
    * @page properties/read_only/mouse_col
    */
   get mouseCol() {
-    if (!(this._p._renderer instanceof p5.RendererGL)) return this.screenCol(this._p.mouseX);
     const pl = this._placement;
-    const hit = pl && this.constructor._ray(pl, this._p.mouseX, this._p.mouseY, this._p.width, this._p.height);
+    const kind = this.constructor._placementKind(this._p?._renderer);
+    if (pl === null || kind === null || pl.kind !== kind) return undefined;
+    const hit = this.constructor._query(pl, this._p.mouseX, this._p.mouseY, this._p.width, this._p.height);
     return hit ? hit.col : undefined;
   }
 
@@ -1119,24 +1120,6 @@ class Quadrille {
       height: maxRow - minRow + 1
     };
   }
-
-  /*
-  get mouseCornerX() {
-    return this.screenCornerX(this._p.mouseX);
-  }
-
-  get mouseCornerY() {
-    return this.screenCornerY(this._p.mouseY);
-  }
-
-  screenCornerX(pixelX, x = this._x || 0, cellLength = this._cellLength || this.constructor.cellLength) {
-    return this.screenCol(pixelX, x, cellLength) * cellLength + (this._origin === 'center' ? this._p.width / 2 : x);
-  }
-
-  screenCornerY(pixelY, y = this._y || 0, cellLength = this._cellLength || this.constructor.cellLength) {
-    return this.screenRow(pixelY, y, cellLength) * cellLength + (this._origin === 'center' ? this._p.height / 2 : y);
-  }
-  // */
 
   // QUERIES
 
@@ -1288,30 +1271,28 @@ class Quadrille {
   }
 
   /**
-   * Converts a pixel Y coordinate to a quadrille row index.
-   * This is the 2D screen division; in WEBGL use pick() or mouseRow, which
-   * unproject through the placement snapshot instead.
+   * Deprecated: the untransformed 2D row division, kept for compatibility.
+   * Use pick(pixelX, pixelY) instead.
+   * @deprecated
+   * @ignore
    * @param {number} pixelY - The screen Y-coordinate in pixels.
    * @param {number} [y=this._y || 0] - The quadrille's Y-coordinate origin.
    * @param {number} [cellLength=this._cellLength || this.constructor.cellLength] - Length of each cell.
    * @returns {number} The row index corresponding to the pixel Y-coordinate.
-   * @group accessors
-   * @page accessors/queries/screen_row
    */
   screenRow(pixelY, y = this._y || 0, cellLength = this._cellLength || this.constructor.cellLength) {
     return this._p.floor((pixelY - (this._origin === 'center' ? this._p.height / 2 : y)) / cellLength);
   }
 
   /**
-   * Converts a screen X-coordinate to a quadrille column index.
-   * This is the 2D screen division; in WEBGL use pick() or mouseCol, which
-   * unproject through the placement snapshot instead.
+   * Deprecated: the untransformed 2D column division, kept for compatibility.
+   * Use pick(pixelX, pixelY) instead.
+   * @deprecated
+   * @ignore
    * @param {number} pixelX - The screen X-coordinate in pixels.
    * @param {number} [x=this._x || 0] - The quadrille's X-coordinate origin.
    * @param {number} [cellLength=this._cellLength || this.constructor.cellLength] - Length of each cell.
    * @returns {number} - The corresponding quadrille column.
-   * @group accessors
-   * @page accessors/queries/screen_col
    */
   screenCol(pixelX, x = this._x || 0, cellLength = this._cellLength || this.constructor.cellLength) {
     return this._p.floor((pixelX - (this._origin === 'center' ? this._p.width / 2 : x)) / cellLength);
@@ -1320,17 +1301,38 @@ class Quadrille {
   // PICKING
 
   /**
-   * Copies a renderer's live board-frame matrices into a placement snapshot.
-   * The matrices are copied, never referenced; the camera eye is taken from the
-   * active camera at capture, or from the snapshot view matrix when no camera
-   * is attached (a bare matrix stub). `inv` starts `undefined` — the lazy
-   * inverse is computed on the first query.
-   * @param {p5.RendererGL} renderer - The main WEBGL renderer at the board frame.
+   * The placement kind of a renderer, or null when it is unsupported.
+   * @param {Object} renderer - A p5 renderer.
+   * @returns {'webgl'|'p2d'|null}
+   * @private
+   */
+  static _placementKind(renderer) {
+    if (renderer instanceof p5.RendererGL) return 'webgl';
+    if (renderer instanceof p5.Renderer2D) return 'p2d';
+    return null;
+  }
+
+  /**
+   * Copies a renderer's live board-frame state into a placement snapshot.
+   * WEBGL copies the model, view and projection matrices and the camera eye;
+   * P2D copies the world-to-screen matrix. The copies are never references; the
+   * eye is taken from the active camera at capture, or from the snapshot view
+   * matrix when no camera is attached (a bare matrix stub). `inv` starts
+   * `undefined` — the lazy inverse is computed on the first query.
+   * @param {p5.RendererGL|p5.Renderer2D} renderer - The renderer at the board frame.
    * @param {number} cellLength - Cell side in board pixel units.
-   * @returns {{m: p5.Matrix, v: p5.Matrix, p: p5.Matrix, cellLength: number, ex: number, ey: number, ez: number, inv: p5.Matrix|null|undefined}}
+   * @returns {{kind: 'webgl', m: p5.Matrix, v: p5.Matrix, p: p5.Matrix, cellLength: number, ex: number, ey: number, ez: number, inv: p5.Matrix|null|undefined}|{kind: 'p2d', screen: p5.Matrix, cellLength: number, inv: p5.Matrix|null|undefined}}
    * @private
    */
   static _placementOf(renderer, cellLength) {
+    if (renderer instanceof p5.Renderer2D) {
+      return {
+        kind: 'p2d',
+        screen: renderer.getWorldToScreenMatrix().copy(),
+        cellLength,
+        inv: undefined
+      };
+    }
     const m = renderer.uModelMatrix.copy();
     const v = renderer.uViewMatrix.copy();
     const p = renderer.uPMatrix.copy();
@@ -1349,17 +1351,18 @@ class Quadrille {
       ey = eye[1];
       ez = eye[2];
     }
-    return { m, v, p, cellLength, ex, ey, ez, inv: undefined };
+    return { kind: 'webgl', m, v, p, cellLength, ex, ey, ez, inv: undefined };
   }
 
   /**
-   * Unprojects one clip-space point through an inverse MVP and divides by w.
+   * Unprojects one point through an inverse matrix and divides by w.
    * `null` when `w` is non-finite or near zero, which makes the unprojection
    * meaningless.
-   * @param {p5.Matrix} inv - Inverse of the placement's `P·V·M`.
-   * @param {number} x - Clip x.
-   * @param {number} y - Clip y.
-   * @param {number} z - Clip z (-1 near, +1 far).
+   * @param {p5.Matrix} inv - Inverse of the placement's `P·V·M` (WEBGL) or
+   * world-to-screen transform (P2D).
+   * @param {number} x - Projective x.
+   * @param {number} y - Projective y.
+   * @param {number} z - Projective z (-1 near and +1 far in WEBGL).
    * @returns {number[]|null}
    * @private
    */
@@ -1371,11 +1374,14 @@ class Quadrille {
   }
 
   /**
-   * The shared board-plane query: NDC from the logical canvas size, near/far
-   * unprojection through the placement's lazy inverse, intersection with the
-   * board's local z = 0 plane, and the unclamped cell. Returns board-local x/y
-   * and {row, col}; `pick()` adds the eye distance, the mouse getters use only
-   * the indices. `null` on every silent-failure case of the public query.
+   * The shared board-plane query for both placement kinds.
+   * WEBGL: NDC from the logical canvas size, near/far unprojection through the
+   * placement's lazy MVP inverse, intersection with the board's local z = 0
+   * plane. P2D: the inverse world-to-screen transform maps the logical pixel
+   * directly to board-local coordinates. Returns board-local x/y and
+   * {row, col}; pick() adds `valid` and the WEBGL eye distance, the mouse
+   * getters use only the indices. `null` on every silent-failure case of the
+   * public query.
    * @param {Object} pl - The placement snapshot.
    * @param {number} pixelX - Logical canvas x, in `mouseX` space.
    * @param {number} pixelY - Logical canvas y, in `mouseY` space.
@@ -1383,8 +1389,26 @@ class Quadrille {
    * @param {number} height - Main canvas logical height.
    * @returns {{x: number, y: number, row: number, col: number}|null}
    * @private
-   */
-  static _ray(pl, pixelX, pixelY, width, height) {
+  */
+  static _query(pl, pixelX, pixelY, width, height) {
+    if (pl.kind === 'p2d') {
+      if (pl.inv === undefined) {
+        const screen = pl.screen.copy();
+        pl.inv = screen.invert(screen);
+      }
+      const inv = pl.inv;
+      if (!inv) return null;
+      const local = this._unproject(inv, pixelX, pixelY, 0);
+      if (!local) return null;
+      const x = local[0];
+      const y = local[1];
+      return {
+        x,
+        y,
+        row: Math.floor(y / pl.cellLength),
+        col: Math.floor(x / pl.cellLength)
+      };
+    }
     if (pl.inv === undefined) {
       const mvp = pl.m.copy().mult(pl.v).mult(pl.p);
       pl.inv = mvp.invert(mvp);
@@ -1410,63 +1434,70 @@ class Quadrille {
   }
 
   /**
-   * Picks the cell under a main-canvas WEBGL pixel.
-   * The query uses the placement snapshot that drawQuadrille captured for this
-   * quadrille (or the last place()): the snapshot's model, view and projection
-   * matrices are inverted lazily, the near and far clip points are unprojected
-   * through that inverse, and the ray is intersected with the board's local
-   * z = 0 plane. The local hit divided by the snapshot's cellLength is the cell.
+   * Picks the board-plane cell under a main-canvas P2D or WEBGL pixel.
+   * Both renderers use the placement snapshot that drawQuadrille captured for
+   * this quadrille (or the last recordPlacement()): WEBGL inverts the snapshot's
+   * model, view and projection matrices, unprojects the near and far clip
+   * points and intersects the ray with the board's local z = 0 plane; P2D
+   * inverts the snapshot's world-to-screen transform. The local hit divided by
+   * the snapshot's cellLength is the cell.
    * `pixelX`/`pixelY` are logical canvas pixels — the space of mouseX/mouseY,
    * independent of pixelDensity. row/col are unclamped board-plane indices:
-   * guard with isValid. distance is the world-space distance from the captured
-   * camera eye to the hit, which orders candidates for the same pixel in
-   * perspective and orthographic views; it is not the distance along the view
-   * ray. P2D is not a pick: it maps pixels with screenRow/screenCol.
-   * Returns null silently when the main renderer is not RendererGL, there is no
-   * placement, the placement's inverse is null, w is non-finite or near zero,
-   * the board plane is parallel to the ray, or the hit lies outside [0, 1]
-   * along the near-to-far segment.
+   * `valid` is isValid(row, col). Keeping the unclamped cell lets a caller place
+   * another quadrille relative to the queried one. distance (WEBGL only) is the
+   * world-space distance from the captured camera eye to the hit, which orders
+   * candidates for the same pixel in perspective and orthographic views; it is
+   * not the distance along the view ray.
+   * Returns undefined silently when the main renderer is not P2D or WEBGL, there
+   * is no placement of that kind, the placement's inverse is null, or the ray
+   * cannot be formed: w is non-finite or near zero, the board plane is parallel
+   * to the ray, or the hit lies outside [0, 1] along the near-to-far segment.
    * @param {number} pixelX - Logical canvas x-coordinate, in mouseX space.
    * @param {number} pixelY - Logical canvas y-coordinate, in mouseY space.
-   * @returns {{row: number, col: number, distance: number}|null} The unclamped cell and world-space eye distance, or null.
+   * @returns {{row: number, col: number, valid: boolean, distance?: number}|undefined} The unclamped cell, its bounds verdict and, in WEBGL, the world-space eye distance, or undefined.
    * @group accessors
    * @page accessors/queries/pick
    */
   pick(pixelX, pixelY) {
-    if (!(this._p?._renderer instanceof p5.RendererGL) || this._placement === null) return null;
+    const renderer = this._p?._renderer;
+    const kind = this.constructor._placementKind(renderer);
     const pl = this._placement;
-    const hit = this.constructor._ray(pl, pixelX, pixelY, this._p.width, this._p.height);
-    if (!hit) return null;
-    const world = pl.m.multiplyVec4(hit.x, hit.y, 0, 1);
-    return {
-      row: hit.row,
-      col: hit.col,
-      distance: Math.hypot(world[0] - pl.ex, world[1] - pl.ey, world[2] - pl.ez)
-    };
+    if (kind === null || pl === null || pl.kind !== kind) return undefined;
+    const hit = this.constructor._query(pl, pixelX, pixelY, this._p.width, this._p.height);
+    if (!hit) return undefined;
+    const result = { row: hit.row, col: hit.col, valid: this.isValid(hit.row, hit.col) };
+    if (kind === 'webgl') {
+      const world = pl.m.multiplyVec4(hit.x, hit.y, 0, 1);
+      result.distance = Math.hypot(world[0] - pl.ex, world[1] - pl.ey, world[2] - pl.ez);
+    }
+    return result;
   }
 
   /**
-   * Captures a fresh placement snapshot for pick() from the main WEBGL canvas
-   * at the current board frame.
-   * The snapshot copies the live model, view and projection matrices, the
-   * camera eye and cellLength (this._cellLength || Quadrille.cellLength). It
-   * draws nothing and allocates no GPU resource. A direct main-canvas
-   * drawQuadrille captures automatically; place() is for a board displayed
-   * through another draw — a framebuffer texture shown on a face — where the
-   * sketch owns the face transform and calls this at the board's cell frame.
-   * The contract is 1:1 texture-to-face pixels: the board's cell length is the
-   * face plane's local cell spacing; a scaled face plane is outside the
-   * contract. The main renderer must be WEBGL and no framebuffer may be active;
-   * otherwise the call warns and returns this, leaving any previous placement
-   * unchanged. A board drawn inside a p5.Graphics is unsupported: place() sees
-   * only the main renderer, and no warning is promised for that case.
+   * Records this quadrille's current main-canvas placement for pick() and the
+   * mouseRow/mouseCol getters.
+   * Main-canvas only, P2D and WEBGL: WEBGL copies the board-local model, view
+   * and projection matrices and the camera eye; P2D copies the current
+   * world-to-screen transform. Both record the cell length (from this draw or
+   * the quadrille default). It draws nothing and touches no cell.
+   * drawQuadrille captures automatically on the main canvas in both modes; call
+   * this when the sketch owns the frame, as for a board shown through a
+   * framebuffer texture. The board's cell length is the face plane's local cell
+   * spacing (1:1 texture-to-face pixels); a scaled face plane is outside the
+   * contract. A WEBGL renderer with an active framebuffer, or a renderer that
+   * is neither P2D nor WEBGL, warns and returns this, leaving any previous
+   * placement unchanged. A board drawn inside a p5.Graphics is unsupported:
+   * recordPlacement() sees only the p5 instance's renderer, and no warning is
+   * promised for that case.
    * @returns {Quadrille} this (for chaining).
-   * @ignore
-   */
-  place() {
+   * @group mutators
+   * @page mutators/record_placement
+  */
+  recordPlacement() {
     const renderer = this._p?._renderer;
-    if (!(renderer instanceof p5.RendererGL) || renderer.activeFramebuffer() !== null) {
-      console.warn('place() skipped: the main renderer is not WEBGL or a framebuffer is active.');
+    const kind = this.constructor._placementKind(renderer);
+    if (kind === null || (kind === 'webgl' && renderer.activeFramebuffer() !== null)) {
+      console.warn('recordPlacement() skipped: the renderer is not P2D or WEBGL, or a framebuffer is active.');
       return this;
     }
     this._placement = this.constructor._placementOf(renderer, this._cellLength || this.constructor.cellLength);

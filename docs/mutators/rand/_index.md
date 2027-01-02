@@ -1,6 +1,6 @@
 ---
 title: "rand(args)"
-weight: 6
+weight: 7
 symbol: rand
 ---
 

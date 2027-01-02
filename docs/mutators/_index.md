@@ -27,6 +27,7 @@ weight: 5
 - **[shift(dRow, dCol, wrap)](shift/)**: Shifts cells in two dimensions by the row/column offset (dRow, dCol). With wrap on, offsets wrap around the edges.
 - **[randomize()](randomize/):** Randomizes the current content of the `quadrille`, shuffling cell values.
 - **[maze(value)](maze/):** Clears the `quadrille`, then generates a perfect maze at the current dimensions, filling wall cells with `value`.
+- **[recordPlacement()](record_placement/):** Records the quadrille's current main-canvas placement for [pick()](../accessors/queries/pick/) and the mouse getters.
 - **[rand(args)](rand/):** Randomly populates or empties a specified number of cells in the quadrille.
 - **[swap(args)](swap/):** Swaps content between two specified cells or rows as defined by `args`.
 - **[replace(args)](replace/):** Replaces cell values in the `quadrille`, either targeting non-empty cells or swapping one value for another.

@@ -129,17 +129,17 @@ Let `n` be the total number of cells in the quadrille.
 
 # Releases
 
-- **Latest (v3.6.2):**  
+- **Latest (v3.6.3):**  
   These links always point to the latest stable version on npm.
   - [p5.quadrille.js (unminified)](https://cdn.jsdelivr.net/npm/p5.quadrille/dist/p5.quadrille.js)
   - [p5.quadrille.min.js (minified)](https://cdn.jsdelivr.net/npm/p5.quadrille/dist/p5.quadrille.min.js)
   - [npm package](https://www.npmjs.com/package/p5.quadrille)
 
-- **Current tagged version (v3.6.2):**  
+- **Current tagged version (v3.6.3):**  
   Use these if you want to lock to a specific version.
-  - [p5.quadrille@3.6.2.js (unminified)](https://cdn.jsdelivr.net/npm/p5.quadrille@3.6.2/dist/p5.quadrille.js)
-  - [p5.quadrille@3.6.2.min.js (minified)](https://cdn.jsdelivr.net/npm/p5.quadrille@3.6.2/dist/p5.quadrille.min.js)
-  - [npm package (v3.6.2)](https://www.npmjs.com/package/p5.quadrille/v/3.6.2)
+  - [p5.quadrille@3.6.3.js (unminified)](https://cdn.jsdelivr.net/npm/p5.quadrille@3.6.3/dist/p5.quadrille.js)
+  - [p5.quadrille@3.6.3.min.js (minified)](https://cdn.jsdelivr.net/npm/p5.quadrille@3.6.3/dist/p5.quadrille.min.js)
+  - [npm package (v3.6.3)](https://www.npmjs.com/package/p5.quadrille/v/3.6.3)
 
 - **Legacy (v2.x):**  
   GitHub CDN links compatible with p5 v1.
@@ -168,7 +168,6 @@ Fork the repo and submit a pull request to help with any of the following ([GitH
 1. Implement `isPolyomino()`  
 2. Add `perlin()` and `simplex()` noise-based utilities  
 3. Extend `sort()` to support `'webgl'` mode — requires `Framebuffer` support for `sample()` (currently limited to the `P2D` renderer)  
-4. Add `WEBGL` support for `screenRow()` and `screenCol()` — may depend on features from [p5.treegl](https://github.com/VisualComputing/p5.treegl/)
 
 # Further Reading
 
